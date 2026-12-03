@@ -50,6 +50,8 @@ Migration `014_shipment_quotes.sql` adds the append-only `public.shipment_quotes
 
 The default Vercel preview uses the committed production API rewrites. Use it only for non-operational frontend inspection. Before a sign-in or data-changing test, verify the isolated staging endpoints and the same consolidated source revision on both components.
 
+The **Logistics isolated ARM64 staging boot** workflow uses a disposable GitHub runner to verify the successful publication receipt for the pull request’s base revision and perform the same local-stack checks. Commissioned staging still requires its own runtime, DNS, issuer, and authenticated acceptance.
+
 1. From the successful main image-publication run, select the `imsop-backend` receipt with the expected repository and full revision and `deployed: false`. On the approved ARM64 test host, pre-load only the published digest and the reviewed official `postgres:16-alpine` fixture image. For the disposable boot check, run:
 
    ```sh
