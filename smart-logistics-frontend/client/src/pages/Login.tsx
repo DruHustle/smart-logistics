@@ -326,13 +326,14 @@ export default function Login() {
               Don't have an account?{" "}
             </span>
             <button
+              disabled={isLoading || (hostedWorkspace && onesaEnabled === null)}
               onClick={() => {
                 if (!hostedWorkspace) return navigate("/register");
                 if (onesaEntry?.enabled && onesaEntry.signup) return void signInWithOnesa(false, undefined, true);
                 rememberRegistration();
                 window.location.assign(identityRegistration("user"));
               }}
-              className="text-primary hover:underline font-semibold"
+              className="text-primary hover:underline font-semibold disabled:opacity-50"
             >
               Sign Up
             </button>

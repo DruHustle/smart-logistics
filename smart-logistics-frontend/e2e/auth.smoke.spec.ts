@@ -256,3 +256,41 @@ for (const [audience, newTab] of [["user",false],["admin",false],["user",true]] 
     await expect(returned).toHaveURL("https://identity.example.test/authorize");
   });
 }
+
+test("direct signup waits for identity configuration and submits the tracked shipment once", async ({page, baseURL}) => {
+  await page.unrouteAll();
+  const hosted = new URL(baseURL);
+  hosted.hostname = "logistics.localhost";
+  const destination = "#/supply-chain/shipments/123/tracking";
+  const authorize = "https://identity.example.test/authorize?screen_hint=signup";
+  const pendingConfig = Promise.withResolvers<void>();
+  const pendingStart = Promise.withResolvers<void>();
+  let starts = 0;
+  await page.route(`${hosted.origin}/api/auth/onesa/config`, async route => {
+    await pendingConfig.promise;
+    await route.fulfill({ json: { enabled: true, signup: true } });
+  });
+  await page.route(`${hosted.origin}/api/auth/session-state`, route => route.fulfill({ json: { user: null } }));
+  await page.route(`${hosted.origin}/api/auth/onesa/start`, async route => {
+    starts += 1;
+    expect(route.request().postDataJSON()).toEqual({ returnTo: destination, signup: true });
+    await pendingStart.promise;
+    await route.fulfill({ json: { url: authorize } });
+  });
+  await page.route(authorize, route => route.fulfill({ body: "Onesa signup" }));
+
+  try {
+    await page.goto(`${hosted.origin}/#/login?returnTo=${encodeURIComponent(destination)}`);
+    const signup = page.getByRole("button", { name: "Sign Up", exact: true });
+    await expect(signup).toBeDisabled();
+    pendingConfig.resolve();
+    await signup.click();
+    await expect(signup).toBeDisabled();
+    pendingStart.resolve();
+    await expect(page).toHaveURL(authorize);
+    expect(starts).toBe(1);
+  } finally {
+    pendingConfig.resolve();
+    pendingStart.resolve();
+  }
+});
