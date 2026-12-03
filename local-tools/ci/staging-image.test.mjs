@@ -35,10 +35,18 @@ async function run(args, metadata, outcome = 'existing') {
       '    [[ "$2" == ls ]] || exit 91',
       '    if [[ "$STAGE_OUTCOME" == "$1" ]]; then printf "%s\\n" occupied; fi ;;',
       '  compose)',
-      '    [[ "$6" == ps && "$STAGE_OUTCOME" != unreadable ]] || exit 91',
-      '    printf "%s\\n" "$3" > "$STAGE_PROJECT"',
-      '    cp "$5" "$STAGE_RENDERED"',
-      '    if [[ "$STAGE_OUTCOME" == existing ]]; then printf "%s\\n" occupied; fi ;;',
+      '    case "$6" in',
+      '      ps)',
+      '        [[ "$STAGE_OUTCOME" != unreadable ]] || exit 91',
+      '        printf "%s\\n" "$3" > "$STAGE_PROJECT"',
+      '        cp "$5" "$STAGE_RENDERED"',
+      '        if [[ "$STAGE_OUTCOME" == existing ]]; then printf "%s\\n" occupied; fi ;;',
+      '      up|down) [[ "$STAGE_OUTCOME" == empty ]] || exit 91 ;;',
+      '      exec)',
+      '        [[ "$STAGE_OUTCOME" == empty && "$7" == -T && "$8" == backend && "$9" == node && "${10}" == --input-type=module && "${11}" == - && "${12}" == "$STAGE_REVISION" ]] || exit 91',
+      '        cat >/dev/null ;;',
+      '      *) exit 91 ;;',
+      '    esac ;;',
       '  *) exit 92 ;;',
       'esac',
     ].join('\n'));
@@ -56,6 +64,7 @@ async function run(args, metadata, outcome = 'existing') {
         STAGE_OUTCOME: outcome,
         STAGE_PROJECT: project,
         STAGE_RENDERED: rendered,
+        STAGE_REVISION: revision,
       },
     });
     const files = await Promise.all([project, rendered].map(path => readFile(path, 'utf8').catch(() => '')));
@@ -127,7 +136,7 @@ test('each stage render has a new project, capped containers and a single intern
   assert.deepEqual(a.compose.networks, { sandbox: { internal: true } });
   assert.deepEqual(a.compose.volumes, { data: {} });
   assert.equal(backend.image, image);
-  assert.deepEqual(backend.ports, ['127.0.0.1:18069:10000']);
+  assert.equal(backend.ports, undefined);
   assert.equal(database.ports, undefined);
   assert.deepEqual(database.volumes, ['data:/var/lib/postgresql/data']);
   for (const [container, cpu, memory] of [[backend, '0.50', '1024m'], [database, '0.25', '256m']]) {
@@ -139,29 +148,14 @@ test('each stage render has a new project, capped containers and a single intern
   }
 });
 
-async function disposableServer(testContext, handle) {
-  const server = createServer(handle);
-  try {
-    await once(server.listen(18069, '127.0.0.1'), 'listening');
-  } catch (error) {
-    if (error.code !== 'EADDRINUSE') throw error;
-    testContext.skip('The disposable loopback port is already in use');
-    return null;
-  }
-  testContext.after(() => new Promise(resolve => server.close(resolve)));
-  return server;
-}
-
-test('an occupied disposable loopback port prevents launch and cleanup', async t => {
-  if (!await disposableServer(t, (_request, res) => res.end())) return;
+test('the isolated stage runs its HTTP probe inside the selected backend before cleanup', async () => {
   const result = await run([image, revision], approved, 'empty');
-  assert.deepEqual(result.calls, inspection);
-  assert.equal(result.status, 2);
-  assert.match(result.stderr, /disposable staging loopback port is unavailable/);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls, [...inspection, 'compose', 'compose', 'compose']);
 });
 
-test('the host Python probe verifies the exact revision and anonymous origin policy without Node', async t => {
-  if (!await disposableServer(t, (req, res) => {
+test('the container loopback probe verifies the exact revision and anonymous origin policy', async t => {
+  const server = createServer((req, res) => {
     if (req.url === '/ready') return res.end('ready');
     if (req.url === '/version') return res.end(JSON.stringify({ revision, apiContract: 2 }));
     res.statusCode = 401;
@@ -169,15 +163,19 @@ test('the host Python probe verifies the exact revision and anonymous origin pol
       res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
     }
     res.end();
-  })) return;
+  });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
 
   const lines = (await readFile(script, 'utf8')).split('\n');
-  const marker = lines.findIndex(line => line.includes('python3 - "$stage_revision"'));
-  const end = lines.indexOf('PY', marker + 1);
+  const marker = lines.findIndex(line => line.includes('exec -T backend node --input-type=module'));
+  const end = lines.indexOf('JS', marker + 1);
   assert(marker >= 0 && end > marker);
   const probe = lines.slice(marker + 1, end).join('\n');
   async function validate(expected) {
-    const child = spawn('python3', ['-', expected], { stdio: 'pipe', timeout: 6000 });
+    const child = spawn(process.execPath, ['--input-type=module', '-', expected], {
+      stdio: 'pipe', timeout: 6000, env: { ...process.env, PORT: String(server.address().port) },
+    });
     let stdout = '', stderr = '';
     child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
     child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });

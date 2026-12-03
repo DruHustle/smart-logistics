@@ -56,6 +56,7 @@ if os.environ["IMSOP_PRODUCTION_CHECK_STAGE"]:
         volumes=["data:/var/lib/postgresql/data"],
         command=["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30"],
     )
+    del config["services"]["backend"]["ports"]
     config["services"]["backend"].update(cpus="0.50", mem_limit="1024m", memswap_limit="1024m")
 pathlib.Path(os.environ['IMSOP_PRODUCTION_CHECK_CONFIG']).write_text(json.dumps(config))
 PY
@@ -70,82 +71,44 @@ if [[ -n "$existing" ]]; then
   echo 'Refusing to reuse an existing production-check stack' >&2
   exit 2
 fi
-if [[ -n "$stage_revision" ]] && ! python3 - <<'PY'
-import socket
-with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-    probe.bind(("127.0.0.1", 18069))
-PY
-then
-  rm -f "$config"
-  echo 'The disposable staging loopback port is unavailable' >&2
-  exit 2
-fi
 cleanup(){ "${compose[@]}" down -v; rm -f "$config"; }
 trap cleanup EXIT
 if [[ -n "$stage_revision" ]]; then
   "${compose[@]}" up -d --wait --wait-timeout 90
-  python3 - "$stage_revision" <<'PY'
-import json
-import sys
-import time
-from urllib.error import HTTPError
-from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+  "${compose[@]}" exec -T backend node --input-type=module - "$stage_revision" <<'JS'
+import assert from 'node:assert/strict';
 
+const origin = new URL('http://127.0.0.1');
+origin.port = process.env.PORT || '10000';
+const revision = process.argv[2];
+const allowed = 'https://imsop.test';
+const denied = 'https://forbidden.test';
+const inspect = (path, webOrigin) => fetch(new URL(path, origin), {
+  headers: webOrigin ? { Origin: webOrigin } : {},
+  redirect: 'manual',
+  signal: AbortSignal.timeout(6000),
+});
 
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
+assert.equal((await inspect('/ready')).status, 200, 'The isolated Logistics API is not ready');
+const response = await inspect('/version');
+assert.equal(response.status, 200, 'The isolated Logistics API did not return version metadata');
+const version = await response.json();
+assert.ok(version?.revision === revision && version.apiContract === 2,
+  'The isolated Logistics API source or contract differs from the expected image');
 
+for (const route of ['/api/auth/me', '/supply-chain/api/v1/orders/suppliers']) {
+  const allowedResponse = await inspect(route, allowed);
+  const deniedResponse = await inspect(route, denied);
+  assert.ok(allowedResponse.status === 401 && allowedResponse.headers.get('access-control-allow-origin') === allowed &&
+    [401, 403].includes(deniedResponse.status) && deniedResponse.headers.get('access-control-allow-origin') === null,
+    'The isolated Logistics API failed anonymous denial or the origin policy');
+}
 
-opener = build_opener(ProxyHandler({}), NoRedirect())
-origin = "http://127.0.0.1:18069"
-allowed = "https://imsop.test"
-denied = "https://forbidden.test"
-
-
-def inspect(path, web_origin=None):
-    headers = {"Origin": web_origin} if web_origin else {}
-    try:
-        response = opener.open(Request(origin + path, headers=headers), timeout=3)
-    except HTTPError as error:
-        response = error
-    with response:
-        body = response.read(65537) if path == "/version" and response.status == 200 else b""
-        return response.status, response.headers.get("Access-Control-Allow-Origin"), body
-
-
-deadline = time.monotonic() + 45
-while True:
-    try:
-        ready, _, _ = inspect("/ready")
-        if ready == 200:
-            break
-    except OSError:
-        pass
-    if time.monotonic() >= deadline:
-        sys.exit("The isolated Logistics API did not become ready")
-    time.sleep(2)
-
-status, _, body = inspect("/version")
-if status != 200 or len(body) > 65536:
-    sys.exit("The isolated Logistics API did not return usable version metadata")
-try:
-    version = json.loads(body)
-except ValueError:
-    sys.exit("The isolated Logistics API returned invalid version metadata")
-if not isinstance(version, dict) or version.get("revision") != sys.argv[1] or version.get("apiContract") != 2:
-    sys.exit("The isolated Logistics API source or contract differs from the expected image")
-
-for route in ("/api/auth/me", "/supply-chain/api/v1/orders/suppliers"):
-    denied_status, denied_policy, _ = inspect(route, denied)
-    if inspect(route, allowed)[:2] != (401, allowed) or denied_status not in (401, 403) or denied_policy is not None:
-        sys.exit("The isolated Logistics API failed anonymous denial or the origin policy")
-
-print(json.dumps({
-    "environment": "isolated ARM64 fixture", "revision": sys.argv[1], "apiContract": 2,
-    "readiness": 200, "anonymousAuth": 401, "allowedAndDeniedOriginChecks": True,
-}))
-PY
+console.log(JSON.stringify({
+  environment: 'isolated ARM64 fixture', revision, apiContract: 2,
+  readiness: 200, anonymousAuth: 401, allowedAndDeniedOriginChecks: true,
+}));
+JS
   exit 0
 fi
 "${compose[@]}" up -d --wait
