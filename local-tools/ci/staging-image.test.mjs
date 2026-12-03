@@ -26,6 +26,8 @@ async function run(args, metadata, outcome = 'existing') {
   try {
     await writeFile(stub, [
       '#!/usr/bin/env bash',
+      '[[ "$1" == --host && "$2" == unix:///var/run/docker.sock && -z "${DOCKER_HOST+x}${DOCKER_CONTEXT+x}" ]] || exit 90',
+      'shift 2',
       'printf "%s\\n" "$1" >> "$STAGE_CALLS"',
       'case "$1" in',
       '  image) printf "%s\\n" "$STAGE_METADATA" ;;',
@@ -47,6 +49,8 @@ async function run(args, metadata, outcome = 'existing') {
       env: {
         ...process.env,
         PATH: `${root}:${process.env.PATH}`,
+        DOCKER_HOST: 'ssh://other-docker.example.test',
+        DOCKER_CONTEXT: 'remote-fixture',
         STAGE_METADATA: metadata,
         STAGE_CALLS: log,
         STAGE_OUTCOME: outcome,

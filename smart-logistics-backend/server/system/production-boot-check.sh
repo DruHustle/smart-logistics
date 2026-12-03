@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 project=imsop-remediation-production-check
 stage_revision=''
+docker_command=(docker)
 if [[ "${1:-}" == --stage-image && "$#" == 3 ]]; then
   stage_image="$2"
   stage_revision="$3"
@@ -11,7 +12,9 @@ if [[ "${1:-}" == --stage-image && "$#" == 3 ]]; then
     echo 'Expected the immutable published Logistics image and its full source revision' >&2
     exit 2
   }
-  metadata=$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.opencontainers.image.source"}}' "$stage_image")
+  unset DOCKER_HOST DOCKER_CONTEXT
+  docker_command+=(--host unix:///var/run/docker.sock)
+  metadata=$("${docker_command[@]}" image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.opencontainers.image.source"}}' "$stage_image")
   [[ "$metadata" == "linux/arm64 $stage_revision https://github.com/DruHustle/smart-logistics" ]] || {
     echo 'The local Logistics artifact differs from the expected ARM64 source' >&2
     exit 2
@@ -27,8 +30,8 @@ if [[ -n "$stage_revision" ]]; then
   for resource in network volume; do
     suffix=sandbox
     if [[ "$resource" == volume ]]; then suffix=data; fi
-    if ! labeled=$(docker "$resource" ls --quiet --filter "label=com.docker.compose.project=$project") ||
-       ! named=$(docker "$resource" ls --quiet --filter "name=${project}_$suffix") ||
+    if ! labeled=$("${docker_command[@]}" "$resource" ls --quiet --filter "label=com.docker.compose.project=$project") ||
+       ! named=$("${docker_command[@]}" "$resource" ls --quiet --filter "name=${project}_$suffix") ||
        [[ -n "$labeled$named" ]]; then
       echo 'Unable to prove the selected disposable network and volume are unused' >&2
       exit 2
@@ -56,7 +59,8 @@ if os.environ["IMSOP_PRODUCTION_CHECK_STAGE"]:
     config["services"]["backend"].update(cpus="0.50", mem_limit="1024m", memswap_limit="1024m")
 pathlib.Path(os.environ['IMSOP_PRODUCTION_CHECK_CONFIG']).write_text(json.dumps(config))
 PY
-if ! existing=$(docker compose -p "$project" -f "$config" ps -aq); then
+compose=("${docker_command[@]}" compose -p "$project" -f "$config")
+if ! existing=$("${compose[@]}" ps -aq); then
   rm -f "$config"
   echo 'Unable to verify the disposable production-check stack is unused' >&2
   exit 2
@@ -76,10 +80,10 @@ then
   echo 'The disposable staging loopback port is unavailable' >&2
   exit 2
 fi
-cleanup(){ docker compose -p "$project" -f "$config" down -v; rm -f "$config"; }
+cleanup(){ "${compose[@]}" down -v; rm -f "$config"; }
 trap cleanup EXIT
 if [[ -n "$stage_revision" ]]; then
-  docker compose -p "$project" -f "$config" up -d --wait --wait-timeout 90
+  "${compose[@]}" up -d --wait --wait-timeout 90
   python3 - "$stage_revision" <<'PY'
 import json
 import sys
@@ -144,7 +148,7 @@ print(json.dumps({
 PY
   exit 0
 fi
-docker compose -p "$project" -f "$config" up -d --wait
+"${compose[@]}" up -d --wait
 node --input-type=module - <<'JS'
 import assert from 'node:assert/strict';
 const origin='http://127.0.0.1:18069';
