@@ -9,11 +9,13 @@ import { z } from "zod";
 import { getAllowedOrigins, getJwtSecret } from "../config/security";
 
 import { nativeClient } from "./nativeAuthorization";
-import {accessIdentity, InactiveIdentity, signingKeys, tokenProfile} from "./managedOnesa";
+import {accessIdentity, InactiveIdentity, productionManagedIssuer, signingKeys, tokenProfile} from "./managedOnesa";
 export {InactiveIdentity} from "./managedOnesa";
 
 type Config = {issuer:string;client:string;secret:string;origin:string;redirect:string;managed?:ReturnType<typeof signingKeys>};
 const callbackPath = "/api/auth/onesa/callback";
+const stageOrigin = "https://logistics-staging.onesa.eu";
+const stageIssuerHost = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-staging|[a-z0-9]+(?:-[a-z0-9]+)*\.staging)\.onesa\.eu$/;
 export const randomValue = () => randomBytes(32).toString("base64url");
 export const digest = (value: string) =>
   createHash("sha256").update(value).digest("base64url");
@@ -27,12 +29,23 @@ export function identityConfig():Config|null {
   const origin = new URL(redirect).origin;
   const authority = new URL(issuer);
   const mode = process.env.ONESA_IDENTITY_MODE || "portal";
+  const environment = process.env.ONESA_IDENTITY_ENVIRONMENT || "production";
   if (mode !== "portal" && mode !== "managed") throw Error("Invalid Onesa Identity mode");
-  const managed = mode==="managed" ? signingKeys() : undefined;
+  if (environment !== "production" && environment !== "staging") throw Error("Invalid Onesa Identity environment");
+  const allowedOrigins = getAllowedOrigins();
+  const staged = environment === "staging";
+  if (staged
+    ? mode !== "managed" || origin !== stageOrigin || allowedOrigins.length !== 1 ||
+      issuer !== authority.origin + "/" || authority.port !== "" || !stageIssuerHost.test(authority.hostname) ||
+      authority.origin === stageOrigin || authority.origin === "https://logistics-api-staging.onesa.eu"
+    : allowedOrigins.includes(stageOrigin)) {
+    throw Error("Invalid Logistics staging identity boundary");
+  }
+  const managed = mode === "managed";
   if (
     authority.protocol !== "https:" ||
-    (managed ? issuer !== "https://auth.onesa.eu/" : issuer !== authority.origin + "/api/v1/identity") ||
-    !getAllowedOrigins().includes(origin) ||
+    (managed ? !staged && issuer !== productionManagedIssuer : issuer !== authority.origin + "/api/v1/identity") ||
+    !allowedOrigins.includes(origin) ||
     !redirect.startsWith("https://") ||
     redirect !== origin + callbackPath ||
     !/^[\w-]{16,128}$/.test(client) ||
@@ -40,7 +53,7 @@ export function identityConfig():Config|null {
     secret.length > 256
   )
     throw Error("Invalid Onesa configuration");
-  return { issuer, client, secret, redirect, origin, managed };
+  return { issuer, client, secret, redirect, origin, managed: managed ? signingKeys() : undefined };
 }
 // The PKCE secret is unique per login; a separate derivation binds the ID token to that transaction.
 const transactionNonce = (verifier:string) => digest("logistics-oidc-nonce:" + verifier);
@@ -64,12 +77,12 @@ export function authorizationUrl(
   return config.issuer + (config.managed ? "authorize?" : "/auth?") + params;
 }
 
-export function configuredBrowserLogout(): string | null {
+export function configuredBrowserLogout(sessionIssuer: unknown): string | null {
   const returnUrl = process.env.ONESA_IDENTITY_WEB_LOGOUT_RETURN_URL;
   if (!returnUrl) return null;
   try {
     const config = identityConfig();
-    if (!config?.managed || returnUrl !== config.origin + "/") return null;
+    if (!config?.managed || sessionIssuer !== config.issuer || returnUrl !== config.origin + "/") return null;
     const url = new URL("oidc/logout", config.issuer);
     url.searchParams.set("client_id", config.client);
     url.searchParams.set("post_logout_redirect_uri", returnUrl);
