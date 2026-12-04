@@ -1,0 +1,81 @@
+name: Logistics isolated ARM64 staging boot
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/isolated-arm64-stage.yml
+      - smart-logistics-backend/server/system/production-boot-check.sh
+      - local-tools/ci/staging-image.test.mjs
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: logistics-isolated-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  first-boot:
+    if: github.repository == 'DruHustle/smart-logistics' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    env:
+      BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Require an isolated ARM64 runner
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = aarch64
+          test -S /var/run/docker.sock
+      - name: Verify the exact main publication receipt
+        id: publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          api="repos/$GITHUB_REPOSITORY/actions"
+          artifact_name="image-imsop-backend-$BASE_REVISION"
+          run_id=$(gh api "$api/workflows/publish-backend.yml/runs?branch=main&event=workflow_dispatch&status=success&head_sha=$BASE_REVISION" |
+            jq -er --arg revision "$BASE_REVISION" '.workflow_runs | map(select(.head_sha == $revision and .head_branch == "main" and .event == "workflow_dispatch" and .conclusion == "success")) | first | .id')
+          receipt=$(gh api "$api/runs/$run_id/artifacts?name=$artifact_name" |
+            jq -cer --arg name "$artifact_name" '.artifacts | map(select(.name == $name and .expired == false)) | select(length == 1) | first | select(.size_in_bytes < 65536)')
+          artifact_id=$(jq -er '.id' <<< "$receipt")
+          zip_digest=$(jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$receipt")
+          archive=$(mktemp "$RUNNER_TEMP/logistics-publication.XXXXXX.zip")
+          trap 'rm -f "$archive"' EXIT
+          gh api "$api/artifacts/$artifact_id/zip" > "$archive"
+          printf '%s  %s\n' "${zip_digest#sha256:}" "$archive" | sha256sum --check --quiet
+          digest=$(python3 - "$archive" <<'PY'
+          import json, os, re, sys, zipfile
+
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              [entry] = archive.infolist()
+              assert entry.filename == 'image-publication.json' and entry.file_size < 4096
+              receipt = json.loads(archive.read(entry))
+          assert receipt['repository'] == os.environ['GITHUB_REPOSITORY']
+          assert receipt['revision'] == os.environ['BASE_REVISION']
+          assert receipt['image'] == 'ghcr.io/druhustle/imsop-backend'
+          assert receipt['deployed'] is False
+          digest = receipt['digest']
+          assert re.fullmatch(r'sha256:[a-f0-9]{64}', digest)
+          print(digest)
+          PY
+          )
+          printf 'image=ghcr.io/druhustle/imsop-backend@%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          printf 'Verified publication run %s, artifact %s, image %s\n' "$run_id" "$artifact_id" "$digest"
+      - name: Verify the published image on the disposable local stack
+        env:
+          STAGE_IMAGE: ${{ steps.publication.outputs.image }}
+        run: |
+          set -euo pipefail
+          unset DOCKER_HOST DOCKER_CONTEXT
+          docker --host unix:///var/run/docker.sock pull --platform linux/arm64 "$STAGE_IMAGE"
+          docker --host unix:///var/run/docker.sock pull --platform linux/arm64 postgres:16-alpine
+          bash smart-logistics-backend/server/system/production-boot-check.sh --stage-image "$STAGE_IMAGE" "$BASE_REVISION"
