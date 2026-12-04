@@ -102,28 +102,28 @@ test("hosted login fails closed without Portal fallback during an issuer outage"
   await page.goto(hosted + "/#/login");
   // A failed issuer never authorizes the unrelated Portal admin entry.
   // Recovery is retrying the real issuer, not redirecting to weaker credentials.
-  await expect(page.getByRole("button", { name: "Retry Onesa sign-in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry sign-in" })).toBeVisible();
   await expect(page.getByRole("status").getByRole("link", { name: "Company Portal" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Retry Onesa sign-in" }).click();
-  await expect(page.getByRole("button", { name: "Retry Onesa sign-in" })).toBeVisible();
+  await page.getByRole("button", { name: "Retry sign-in" }).click();
+  await expect(page.getByRole("button", { name: "Retry sign-in" })).toBeVisible();
   await expect(page).toHaveURL(hosted + "/#/login");
 
   await page.goto(hosted + "/#/login");
-  await page.getByRole("button", { name: "Sign Up", exact: true }).click();
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
   await expect(page).toHaveURL("https://account.onesa.eu/register?audience=user&product=logistics&platform=web");
   const user = "https://account.onesa.eu/register?audience=user&product=logistics&platform=web";
   const admin = "https://account.onesa.eu/register?audience=admin&product=logistics&platform=web";
   await page.goto(hosted + "/#/register");
-  await expect(page.getByRole("heading", {name:"Create your Onesa account"})).toBeVisible();
-  await expect(page.getByRole("link", {name:"Register as a user"})).toHaveAttribute("href", user);
+  await expect(page.getByRole("heading", {name:"Sign up"})).toBeVisible();
+  await expect(page.getByRole("link", {name:"Sign up"})).toHaveAttribute("href", user);
   await expect(page.getByRole("link", {name:"Request administrator access"})).toHaveAttribute("href", admin);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   await page.getByRole("link", {name:"Request administrator access"}).click();
   await expect(page).toHaveURL(admin);
 
   await page.goto(hosted + "/#/forgot-password");
-  await expect(page.getByRole("heading", {name:"Recover your Onesa account"})).toBeVisible();
-  await page.getByRole("link", {name:"Open Onesa sign-in"}).click();
+  await expect(page.getByRole("heading", {name:"Reset your password"})).toBeVisible();
+  await page.getByRole("link", {name:"Open sign-in"}).click();
   await expect(page).toHaveURL("https://account.onesa.eu/login");
 
   // Legacy product reset tokens must not be forwarded to a central IdP.
@@ -213,7 +213,7 @@ test("hosted Logistics discards a previous browser demo session on an administra
   });
 
   await page.goto(hosted + "/#/infrastructure/health");
-  await expect(page.getByRole("button", { name: "Sign in with Onesa", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Service health", exact: true })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("imsop_token"))).toBeNull();
   await expect.poll(() => [...apiRequests].sort()).toEqual([
@@ -246,7 +246,7 @@ for (const [audience, newTab] of [["user",false],["admin",false],["user",true]] 
     await page.goto(hosted+"/#/login?returnTo="+encodeURIComponent("#/supply-chain/shipments/123/tracking"));
     const entry = audience === "admin"
       ? page.getByRole("link", {name: "Request administrator access"})
-      : page.getByRole("button", {name: "Sign Up", exact: true});
+      : page.getByRole("button", {name: "Sign up", exact: true});
     await entry.click();
     await expect(page).toHaveURL(registration);
     const [returned] = await Promise.all([
@@ -256,3 +256,41 @@ for (const [audience, newTab] of [["user",false],["admin",false],["user",true]] 
     await expect(returned).toHaveURL("https://identity.example.test/authorize");
   });
 }
+
+test("direct signup waits for identity configuration and submits the tracked shipment once", async ({page, baseURL}) => {
+  await page.unrouteAll();
+  const hosted = new URL(baseURL);
+  hosted.hostname = "logistics.localhost";
+  const destination = "#/supply-chain/shipments/123/tracking";
+  const authorize = "https://identity.example.test/authorize?screen_hint=signup";
+  const pendingConfig = Promise.withResolvers<void>();
+  const pendingStart = Promise.withResolvers<void>();
+  let starts = 0;
+  await page.route(`${hosted.origin}/api/auth/onesa/config`, async route => {
+    await pendingConfig.promise;
+    await route.fulfill({ json: { enabled: true, signup: true } });
+  });
+  await page.route(`${hosted.origin}/api/auth/session-state`, route => route.fulfill({ json: { user: null } }));
+  await page.route(`${hosted.origin}/api/auth/onesa/start`, async route => {
+    starts += 1;
+    expect(route.request().postDataJSON()).toEqual({ returnTo: destination, signup: true });
+    await pendingStart.promise;
+    await route.fulfill({ json: { url: authorize } });
+  });
+  await page.route(authorize, route => route.fulfill({ body: "Onesa signup" }));
+
+  try {
+    await page.goto(`${hosted.origin}/#/login?returnTo=${encodeURIComponent(destination)}`);
+    const signup = page.getByRole("button", { name: "Sign up", exact: true });
+    await expect(signup).toBeDisabled();
+    pendingConfig.resolve();
+    await signup.click();
+    await expect(signup).toBeDisabled();
+    pendingStart.resolve();
+    await expect(page).toHaveURL(authorize);
+    expect(starts).toBe(1);
+  } finally {
+    pendingConfig.resolve();
+    pendingStart.resolve();
+  }
+});

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import jwt from "jsonwebtoken";
-import { configuredBrowserLogout, identityConfig, InactiveIdentity, liveIdentity, safeReturnPath } from "./services/onesaIdentity";
+import { authorizationUrl, configuredBrowserLogout, identityConfig, InactiveIdentity, liveIdentity, safeReturnPath } from "./services/onesaIdentity";
 
 test("approved ordinary Portal identities are accepted without granting administration", async () => {
   const config = { issuer: "https://portal.example.test/api/v1/identity", client: "logistics-test-client", secret: "test-only", redirect: "https://logistics.example.test/api/auth/onesa/callback", origin: "https://logistics.example.test" };
@@ -47,6 +47,7 @@ test("managed stage identity stays isolated from production sign-in, stored iden
   const subject = "6518bd53-3f87-4b2f-bb52-b7df563da583";
   const setup = {
     ONESA_IDENTITY_ENABLED: "true",
+    ONESA_IDENTITY_DIRECT_SIGNUP: "false",
     ONESA_IDENTITY_ENVIRONMENT: "staging",
     ONESA_IDENTITY_MODE: "managed",
     ONESA_IDENTITY_ISSUER: stagingIssuer,
@@ -72,6 +73,16 @@ test("managed stage identity stays isolated from production sign-in, stored iden
     const staged = identityConfig();
     assert.ok(staged);
     assert.equal(staged.issuer, stagingIssuer);
+    assert.equal(staged.signup, false);
+    assert.equal(new URL(authorizationUrl(staged, "fixture-state", "fixture-verifier")).searchParams.has("screen_hint"), false);
+    process.env.ONESA_IDENTITY_DIRECT_SIGNUP = "true";
+    const stagedSignup = identityConfig();
+    assert.ok(stagedSignup?.signup);
+    const signupUrl = new URL(authorizationUrl(stagedSignup, "fixture-state", "fixture-verifier", true));
+    assert.equal(signupUrl.origin, new URL(stagingIssuer).origin);
+    assert.equal(signupUrl.searchParams.get("screen_hint"), "signup");
+    assert.equal(signupUrl.searchParams.get("redirect_uri"), staged.redirect);
+    Object.assign(process.env, setup);
     assert.equal((await liveIdentity(staged, token(stagingIssuer))).iss, stagingIssuer);
     assert.throws(() => liveIdentity(staged, token(productionIssuer)), InactiveIdentity);
     assert.equal(new URL(configuredBrowserLogout(stagingIssuer)!).origin, new URL(stagingIssuer).origin);

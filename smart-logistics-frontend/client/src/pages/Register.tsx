@@ -47,15 +47,14 @@ export default function Register() {
     <main className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <h1 className="text-2xl font-bold">Create your Onesa account</h1>
+          <h1 className="text-2xl font-bold">Sign up</h1>
           <CardDescription>
-            One Onesa account works across products. Your Logistics workspace and
-            administrator access are approved separately.
+            A Logistics administrator approves access to your workspace.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Button asChild className="w-full">
-            <a href={identityRegistration("user")} onClick={rememberRegistration}>Register as a user</a>
+            <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
           </Button>
           <Button asChild variant="outline" className="w-full">
             <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
