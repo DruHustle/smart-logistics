@@ -99,6 +99,12 @@ New sign-in binds an ID token, verified email, code, PKCE verifier, nonce and st
 
 Protected requests verify the audience, product and role against the locally available key set. An access token lasts up to 300 seconds. Human sign-in requires the provider; valid existing requests do not contact Identity or Documents. Returning to Portal mode preserves records and post-cutover local permissions. Retain migration 010, reconcile authority changes and require fresh sign-in to the selected authority.
 
+### Managed Identity in connected staging
+
+Enable managed sign-in in staging only after the approved operator verifies a separate Identity issuer and client. Set `ONESA_IDENTITY_ENVIRONMENT=staging`, `ONESA_IDENTITY_MODE=managed` and the exact HTTPS staging issuer in `ONESA_IDENTITY_ISSUER`. The issuer uses a dedicated `-staging.onesa.eu` host or a host under `staging.onesa.eu`. Configure only `https://logistics-staging.onesa.eu` as the browser origin and set its exact `/api/auth/onesa/callback` URI. Use the staging client's own secret, audience, verified public signing-key snapshot and expiry, with the separate staging database and session keys.
+
+Staging accounts use the staged issuer's own account namespace. Production managed accounts continue using their existing Portal compatibility namespace and the pinned production managed issuer. Hosted app registration, staged credentials, isolated storage, and incoming routes still require independently verified staging configuration. The signed native apps continue to use the production endpoints.
+
 
 ### External carrier acceptance gate
 
