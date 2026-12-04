@@ -3,6 +3,7 @@ import jwt, {type JwtPayload} from "jsonwebtoken";
 import {z} from "zod";
 
 export class InactiveIdentity extends Error {}
+export const productionManagedIssuer = "https://auth.onesa.eu/";
 const claim = "https://onesa.eu/claims/";
 const rsaKey = z.object({
   kty:z.literal("RSA"),kid:z.string().min(1),n:z.string().min(1),e:z.string().min(1),
@@ -50,7 +51,8 @@ export function accessIdentity(issuer:string,client:string,token:string,scope:Ke
   const admin=roles.data[0]==="admin" || roles.data[0]==="administrator";
   const mfa=p[claim+"mfa_time"],now=Math.floor(Date.now()/1000);
   if(admin && (!Number.isSafeInteger(mfa) || mfa>p.iat! || mfa>now || now-mfa>=300))throw new InactiveIdentity();
-  return {iss:"https://portal.onesa.eu/api/v1/identity",sub:stable.data,providerSubject:p.sub!,issuedAt:p.iat!,
+  const accountIssuer = issuer === productionManagedIssuer ? "https://portal.onesa.eu/api/v1/identity" : issuer;
+  return {iss:accountIssuer,sub:stable.data,providerSubject:p.sub!,issuedAt:p.iat!,
     onesa_product_roles:{logistics:admin ? "admin" as const : "user" as const}};
 }
 

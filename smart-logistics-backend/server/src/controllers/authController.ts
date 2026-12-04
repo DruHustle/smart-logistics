@@ -98,8 +98,8 @@ export const logout = async (req: AuthRequest, res: Response) => {
       sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       path: "/",
     });
-    if (!req.headers.authorization && revoked?.onesa_token_issuer === "https://auth.onesa.eu/") {
-      const sharedLogout = configuredBrowserLogout();
+    if (!req.headers.authorization && revoked?.onesa_token_issuer) {
+      const sharedLogout = configuredBrowserLogout(revoked.onesa_token_issuer);
       if (sharedLogout) return res.json({ sharedLogout });
     }
     res.status(204).end();
