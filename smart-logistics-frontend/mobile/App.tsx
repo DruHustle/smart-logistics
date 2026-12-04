@@ -284,6 +284,7 @@ export default function App() {
                 disabled={busy}
               />
               <Button title="Sign up" disabled={busy} onPress={() => void enroll("user")} />
+              <Button title="Request administrator access" disabled={busy} onPress={() => void enroll("admin")} />
               <PublicPreview />
             </View>
           ) : (

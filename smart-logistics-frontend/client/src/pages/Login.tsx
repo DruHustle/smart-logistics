@@ -32,16 +32,17 @@ export default function Login() {
   const query = useHashQuery();
   const liveRequested = query.get("mode") === "live";
   const onesaResult = query.get("onesa");
-  const [onesaEnabled, setOnesaEnabled] = useState<boolean | null>(null);
+  const [onesaEntry, setOnesaEntry] = useState<{enabled:boolean;signup:boolean} | null>(null);
+  const onesaEnabled = onesaEntry?.enabled ?? null;
   useEffect(() => {
     let active = true;
     apiAuthService
-      .onesaAvailable()
-      .then(enabled => {
-        if (active) setOnesaEnabled(enabled);
+      .onesaEntry()
+      .then(entry => {
+        if (active) setOnesaEntry(entry);
       })
       .catch(() => {
-        if (active) setOnesaEnabled(false);
+        if (active) setOnesaEntry({enabled:false,signup:false});
       });
     return () => {
       active = false;
@@ -91,12 +92,13 @@ export default function Login() {
     if (onesaEnabled && resumeRegistration()) void signInWithOnesa();
   }, [onesaEnabled]);
 
-  async function signInWithOnesa(link = false, destination?: string) {
+  async function signInWithOnesa(link = false, destination?: string, signup = false) {
     setIsLoading(true);
     try {
       await apiAuthService.startOnesa(
         link ? { email: email.trim(), password } : undefined,
-        destination
+        destination,
+        signup,
       );
     } catch (error) {
       toast.error(
@@ -166,7 +168,7 @@ export default function Login() {
                 ? hostedWorkspace
                   ? "Sign in to view live data."
                   : "Sign in with your workspace account to view live data."
-                : "Live access uses your Onesa Company Portal account."}
+                : "Live access requires an approved workspace."}
           </p>
           {signInMode === "demo" && (
             <Button
@@ -208,15 +210,14 @@ export default function Login() {
             onesaEnabled === false &&
             signInMode === "live" && (
               <div role="status" className="space-y-2 text-sm">
-                <p>Onesa Identity sign-in is currently unavailable. No alternative
-                account or administrator sign-in is used.</p>
+                <p>Sign-in is unavailable. Try again shortly.</p>
                 <Button type="button" variant="outline" disabled={isLoading}
                   onClick={() => {
-                    setOnesaEnabled(null);
-                    void apiAuthService.onesaAvailable()
-                      .then(setOnesaEnabled).catch(() => setOnesaEnabled(false));
+                    setOnesaEntry(null);
+                    void apiAuthService.onesaEntry()
+                      .then(setOnesaEntry).catch(() => setOnesaEntry({enabled:false,signup:false}));
                   }}>
-                  Retry Sign-in
+                  Retry sign-in
                 </Button>
               </div>
             )}
@@ -324,15 +325,24 @@ export default function Login() {
               Don't have an account?{" "}
             </span>
             <button
+              disabled={isLoading || (hostedWorkspace && onesaEnabled === null)}
               onClick={() => {
                 if (!hostedWorkspace) return navigate("/register");
+                if (onesaEntry?.enabled && onesaEntry.signup) return void signInWithOnesa(false, undefined, true);
                 rememberRegistration();
                 window.location.assign(identityRegistration("user"));
               }}
-              className="text-primary hover:underline font-semibold"
+              className="text-primary hover:underline font-semibold disabled:opacity-50"
             >
-              Sign Up
+              Sign up
             </button>
+            {hostedWorkspace && (
+              <p className="mt-2">
+                <a href={identityRegistration("admin")} onClick={rememberRegistration} className="text-primary hover:underline">
+                  Request administrator access
+                </a>
+              </p>
+            )}
           </div>
 
           {!hostedWorkspace && <details

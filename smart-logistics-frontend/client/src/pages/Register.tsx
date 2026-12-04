@@ -48,11 +48,16 @@ export default function Register() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <h1 className="text-2xl font-bold">Sign up</h1>
-
+          <CardDescription>
+            A Logistics administrator approves access to your workspace.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Button asChild className="w-full">
             <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
+          </Button>
+          <Button asChild variant="outline" className="w-full">
+            <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
           </Button>
           <Button asChild variant="ghost" className="w-full"><Link href="/login">Back to sign in</Link></Button>
         </CardContent>
