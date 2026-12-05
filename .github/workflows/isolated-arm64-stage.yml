@@ -19,7 +19,7 @@ concurrency:
 jobs:
   first-boot:
     if: github.repository == 'DruHustle/smart-logistics' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04-arm"') }}
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 25
     env:
       BASE_REVISION: ${{ github.event.pull_request.base.sha }}
@@ -30,7 +30,7 @@ jobs:
       - name: Require an isolated ARM64 runner
         run: |
           set -euo pipefail
-          [ "$RUNNER_ENVIRONMENT" = self-hosted ] || test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(uname -m)" = aarch64
           test -S /var/run/docker.sock
       - name: Verify the exact main publication receipt

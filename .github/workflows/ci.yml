@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   frontend:
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
       run:
@@ -48,7 +48,7 @@ jobs:
           retention-days: 7
 
   backend-node:
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -68,7 +68,7 @@ jobs:
         run: node local-tools/ci/local-checks.mjs backend-node
 
   backend-dotnet:
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
@@ -86,7 +86,7 @@ jobs:
         run: node local-tools/ci/local-checks.mjs backend-dotnet
 
   release-boundaries:
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
