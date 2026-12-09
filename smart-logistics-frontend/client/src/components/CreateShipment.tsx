@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import { PackagePlus } from "lucide-react";
 import { requestJSON } from "@/lib/requests";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
 export function CreateShipment({
   onCreated,
 }: {
@@ -18,6 +30,7 @@ export function CreateShipment({
   useEffect(() => {
     if (!open) return;
     let current = true;
+    setMessage("");
     requestJSON("/api/operations/shipment-providers")
       .then((data: { providers: string[] }) => {
         if (current) setProviders(data.providers);
@@ -46,6 +59,7 @@ export function CreateShipment({
       key.current = { form: fingerprint, value: crypto.randomUUID() };
     sending.current = true;
     setBusy(true);
+    setMessage("");
     try {
       const result = await requestJSON(
         "/api/operations/shipments",
@@ -58,6 +72,7 @@ export function CreateShipment({
       setReference("");
       setOrigin("");
       setDestination("");
+      setProvider("");
       key.current = null;
     } catch (e) {
       setMessage(
@@ -71,27 +86,45 @@ export function CreateShipment({
     }
   }
   return (
-    <section>
-      <button onClick={() => setOpen(!open)}>
-        {open ? "Close shipment creation" : "Create shipment"}
-      </button>
-      {open && (
+    <Dialog
+      open={open}
+      onOpenChange={next => {
+        // Keep the dialog open while a save is in flight so its result is shown.
+        if (!busy) setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="outline">
+          <PackagePlus size={15} aria-hidden="true" />
+          Create shipment
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Create shipment</DialogTitle>
+          <DialogDescription>
+            Record a shipment in this workspace. Carrier updates appear once a
+            connected source reports on the same tracking reference.
+          </DialogDescription>
+        </DialogHeader>
         <form
+          className="space-y-3"
           onSubmit={e => {
             e.preventDefault();
             void submit();
           }}
         >
-          <label>
+          <label className="field">
             Tracking reference
             <input
               value={reference}
               maxLength={100}
+              autoComplete="off"
               onChange={e => setReference(e.target.value)}
               required
             />
           </label>
-          <label>
+          <label className="field">
             Origin
             <input
               value={origin}
@@ -100,7 +133,7 @@ export function CreateShipment({
               required
             />
           </label>
-          <label>
+          <label className="field">
             Destination
             <input
               value={destination}
@@ -109,14 +142,14 @@ export function CreateShipment({
               required
             />
           </label>
-          <label>
+          <label className="field">
             Tracking source
             <select
               aria-label="Tracking source"
               value={provider}
               onChange={e => setProvider(e.target.value)}
             >
-              <option value="">Workspace operator</option>
+              <option value="">Entered manually</option>
               {providers.map(p => (
                 <option key={p} value={p}>
                   {p}
@@ -124,10 +157,26 @@ export function CreateShipment({
               ))}
             </select>
           </label>
-          <button disabled={busy}>Save shipment</button>
-          {message && <p role="status">{message}</p>}
+          {message && (
+            <p role="status" className="text-sm">
+              {message}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {busy ? "Saving…" : "Save shipment"}
+            </Button>
+          </DialogFooter>
         </form>
-      )}
-    </section>
+      </DialogContent>
+    </Dialog>
   );
 }

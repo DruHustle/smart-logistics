@@ -13,6 +13,7 @@ import {
   OperationalOrder,
   TrackingEvent,
   formatTime,
+  sourceLabel,
 } from "@/lib/workspace";
 import {
   PageHeader,
@@ -128,7 +129,7 @@ function Detail({ kind, id, tracking = false }: Props) {
         title={
           shipment?.trackingNumber ?? order?.orderNumber ?? "Record detail"
         }
-        description={`Review ${kind === "shipments" ? "shipment" : "order"} ${id}, its latest evidence and next steps.`}
+        description={kind === "shipments" ? "Shipment details, tracking history and next steps." : "Order details, status and next steps."}
       />
       <SourceNote />
       {kind === "shipments" && (
@@ -208,7 +209,7 @@ function Detail({ kind, id, tracking = false }: Props) {
                   events.map(e => (
                     <article className="event-row" key={e.id}>
                       <h3>{e.eventType}</h3>
-                      <p>Provider: {e.provider}</p>
+                      <p>Provider: {sourceLabel(e.provider)}</p>
                       <p>Occurred: {formatTime(e.occurredAt)}</p>
                       <p>Received: {formatTime(e.receivedAt)}</p>
                       <p>
@@ -302,7 +303,7 @@ function Detail({ kind, id, tracking = false }: Props) {
                       <div>
                         <dt>Latest recorded event evidence</dt>
                         <dd>
-                          {shipment.provider ?? "Provider not supplied"}
+                          {sourceLabel(shipment.provider) ?? "Provider not supplied"}
                           <Freshness shipment={shipment} />
                           Received {formatTime(shipment.receivedAt)}
                         </dd>

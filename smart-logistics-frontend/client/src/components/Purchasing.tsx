@@ -31,6 +31,13 @@ const line = z.object({
 type Purchase = z.infer<typeof purchase>;
 type Line = z.infer<typeof line>;
 const base = "/supply-chain/api/v1/orders";
+// Schema mismatches are internal details; show an actionable message instead.
+const purchasingError = (e: unknown) =>
+  e instanceof z.ZodError
+    ? "Purchasing returned an unexpected response. Refresh purchasing to retry."
+    : e instanceof Error
+      ? e.message
+      : "Purchasing is unavailable. Refresh purchasing to retry.";
 export function Purchasing() {
   const { mode } = useData();
   const { user } = useAuth();
@@ -100,7 +107,7 @@ export function Purchasing() {
     setBusy(true);
     load(c.signal)
       .catch(e => {
-        if (!c.signal.aborted) setError(e.message);
+        if (!c.signal.aborted) setError(purchasingError(e));
       })
       .finally(() => {
         if (!c.signal.aborted) setBusy(false);
@@ -129,7 +136,7 @@ export function Purchasing() {
       setQuantities({});
       resetReceiptKey();
     } catch (e) {
-      setError((e as Error).message);
+      setError(purchasingError(e));
     } finally {
       setBusy(false);
     }
@@ -165,7 +172,7 @@ export function Purchasing() {
         "Purchase order saved with durable dispatch state. Saving does not confirm supplier acceptance."
       );
     } catch (e) {
-      setError((e as Error).message);
+      setError(purchasingError(e));
     } finally {
       setBusy(false);
     }
@@ -197,7 +204,7 @@ export function Purchasing() {
       setNote("");
       setNotice("Receipt recorded and inventory updated once.");
     } catch (e) {
-      setError((e as Error).message);
+      setError(purchasingError(e));
     } finally {
       setBusy(false);
     }
@@ -221,7 +228,7 @@ export function Purchasing() {
           setBusy(true);
           setError("");
           load()
-            .catch(e => setError(e.message))
+            .catch(e => setError(purchasingError(e)))
             .finally(() => setBusy(false));
         }}
       >
