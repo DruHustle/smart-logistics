@@ -32,7 +32,7 @@ import { useData } from "@/contexts/DataContext";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { routes, permitted, routeFor } from "@/lib/routes";
 import NotificationCenter from "./NotificationCenter";
-import { SectionNav } from "./Workspace";
+import { SectionNav, WorkspacePending } from "./Workspace";
 import { safeSessionStorage } from "@/lib/storage";
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [path, navigate] = useLocation();
@@ -295,6 +295,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ref={main}
           className="main-content"
         >
+          <WorkspacePending />
           {children}
         </main>
         <footer className="page-footer">

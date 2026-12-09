@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Panel } from "@/components/Workspace";
 import { Button } from "@/components/ui/button";
 import { requestJSON } from "@/lib/requests";
+import { formatAmount } from "@/lib/workspace";
 
 type Quote = {
   id: string;
@@ -91,7 +92,7 @@ export function ShipmentQuotes({ shipment }: { shipment: string }) {
         {page?.items.map(quote => (
           <li key={quote.id} className="event-row">
             <h3>{quote.provider} · {quote.reference}</h3>
-            <p>{quote.amount} {quote.currency}</p>
+            <p>{formatAmount(quote.amount)} {quote.currency}</p>
             {quote.validThrough && <p>Valid through {quote.validThrough} UTC</p>}
             {quote.expired && <p>Expired</p>}
             {page.selectedQuoteId === quote.id ? (

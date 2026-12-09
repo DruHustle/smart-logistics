@@ -191,6 +191,22 @@ export function normalizeOrder(raw: Record<string, unknown>): OperationalOrder {
 }
 export const canOrder = (user: User | null) =>
   !!user && ["admin", "engineer", "analyst"].includes(user.role);
+/** Readable name for a shipment's tracking source; manual entries use a reserved id. */
+export const sourceLabel = (provider: string | null | undefined) =>
+  provider === "workspace-operator" ? "Entered manually" : provider;
+/**
+ * Exact recorded decimal amount, shown with at least two decimals and without
+ * padding zeros beyond them ("1240.5000" -> "1240.50", "195.1234" unchanged).
+ */
+export function formatAmount(amount: string) {
+  const match = /^(-?\d+)(?:\.(\d+))?$/.exec(amount.trim());
+  if (!match) return amount;
+  const decimals = (match[2] ?? "").replace(/0+$/, "").padEnd(2, "0");
+  return `${match[1]}.${decimals}`;
+}
+// Mirrors the API: only admins and engineers may record operator shipments.
+export const canCreateShipment = (user: User | null) =>
+  !!user && ["admin", "engineer"].includes(user.role);
 export const canExport = (user: User | null) =>
   !!user && ["admin", "analyst"].includes(user.role);
 export const DEMO_AS_OF = "2026-10-26T09:00:00.000Z";

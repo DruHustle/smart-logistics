@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import { clientAddress } from './clientAddress';
 
 interface Entry { count: number; resetAt: number }
 export const rateLimit = (windowMs: number, limit: number) => {
@@ -6,7 +7,7 @@ export const rateLimit = (windowMs: number, limit: number) => {
   const buckets = new Map<string, Entry>();
   return (req: Request, res: Response, next: NextFunction) => {
     const now = Date.now();
-    const key = req.ip || 'unknown';
+    const key = clientAddress(req);
     if (!buckets.has(key) && buckets.size >= 10_000) {
       for (const [bucketKey, value] of buckets) if (value.resetAt <= now) buckets.delete(bucketKey);
       if (buckets.size >= 10_000) {

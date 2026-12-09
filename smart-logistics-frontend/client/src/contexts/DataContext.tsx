@@ -27,15 +27,22 @@ export interface Source<T> {
   total: number;
   readAt?: string;
   error?: string;
+  /** Server error code, e.g. WORKSPACE_REQUIRED before membership is provisioned. */
+  code?: string;
 }
+export const WORKSPACE_REQUIRED = "WORKSPACE_REQUIRED";
 export class ReadError extends Error {
   constructor(
     public status: number,
-    message: string
+    message: string,
+    public code?: string
   ) {
     super(message);
   }
 }
+/** True when a live read failed only because the account has no workspace yet. */
+export const awaitingWorkspace = (source: { status: string; code?: string }) =>
+  source.status === "forbidden" && source.code === WORKSPACE_REQUIRED;
 export async function readSource(path: string, signal: AbortSignal) {
   const res = await fetch(`${API_ORIGIN}${path}`, {
     credentials: "include",
@@ -51,12 +58,13 @@ export async function readSource(path: string, signal: AbortSignal) {
       res.status === 401
         ? "Your session expired. Sign in again to continue."
         : res.status === 403
-          ? failure.code === "WORKSPACE_REQUIRED"
+          ? failure.code === WORKSPACE_REQUIRED
             ? "Ask your workspace administrator to provision access."
             : "You do not have permission to read this source."
           : res.status === 404
             ? "Record not found."
-            : "The source is unavailable. Retry the read."
+            : "The source is unavailable. Retry the read.",
+      typeof failure.code === "string" ? failure.code : undefined
     );
   }
   return res.json();
@@ -266,6 +274,7 @@ function ScopedDataProvider({ children }: { children: ReactNode }) {
           items: [],
           total: 0,
           error: e instanceof Error ? e.message : "Source unavailable",
+          code: e instanceof ReadError ? e.code : undefined,
         });
       }
     };

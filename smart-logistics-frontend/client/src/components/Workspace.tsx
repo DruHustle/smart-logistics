@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "./ui/button";
-import { useData, Source } from "@/contexts/DataContext";
+import { useData, Source, awaitingWorkspace } from "@/contexts/DataContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { routes, permitted, routeFor } from "@/lib/routes";
 import { DEMO_AS_OF, formatTime, isStale, Shipment } from "@/lib/workspace";
@@ -175,7 +175,9 @@ export function SourceState<T>({
   if (source.status === "forbidden")
     return (
       <EmptyState
-        title="Access denied"
+        title={
+          awaitingWorkspace(source) ? "Workspace access pending" : "Access denied"
+        }
         description={
           source.error ??
           "Your role cannot read this source. Ask your administrator for access."
@@ -200,7 +202,7 @@ export function SourceState<T>({
     return (
       <EmptyState
         title={empty}
-        description="The source returned zero records. No demonstration records have been substituted."
+        description="Nothing is recorded here yet. Live views never mix in sample data."
       />
     );
   return null;
@@ -301,5 +303,39 @@ export function Freshness({
         ? `${isStale(shipment, mode === "demo" ? DEMO_AS_OF : Date.now()) ? "Stale · " : ""}Observed ${observation}`
         : "Observation time unknown"}
     </span>
+  );
+}
+/**
+ * Shown above live pages when the signed-in account exists but no workspace
+ * membership has been provisioned yet (new sign-ups land here). Sample data is
+ * offered explicitly; it is never mixed into the live views.
+ */
+export function WorkspacePending() {
+  const { mode, setMode, shipments, refresh } = useData();
+  if (mode !== "live" || !awaitingWorkspace(shipments)) return null;
+  return (
+    <section
+      role="status"
+      aria-labelledby="workspace-pending-title"
+      className="workspace-pending"
+    >
+      <Clock3 size={20} aria-hidden="true" />
+      <div>
+        <h2 id="workspace-pending-title">Your workspace access is pending</h2>
+        <p>
+          Your Smart Logistics account is ready. An administrator needs to add
+          you to a workspace before live shipments and orders appear here. You
+          may need to sign in again once access is granted.
+        </p>
+        <div className="workspace-pending-actions">
+          <Button type="button" onClick={() => setMode("demo")}>
+            Explore sample data
+          </Button>
+          <Button type="button" variant="outline" onClick={refresh}>
+            <RefreshCw size={14} aria-hidden="true" /> Check again
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }

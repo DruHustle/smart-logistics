@@ -10,7 +10,8 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useData } from "@/contexts/DataContext";
+import { awaitingWorkspace, useData } from "@/contexts/DataContext";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   PageHeader,
   Panel,
@@ -21,6 +22,8 @@ import {
   EmptyState,
 } from "@/components/Workspace";
 import {
+  canCreateShipment,
+  sourceLabel,
   emptyFilters,
   filterShipments,
   Filters,
@@ -35,6 +38,7 @@ const ShipmentMap = lazy(() =>
 );
 export default function Operations() {
   const { shipments, mode } = useData();
+  const { user } = useAuth();
   const [path, navigate] = useLocation();
   const params = useHashQuery();
   const [view, setView] = useState<"list" | "map">("list");
@@ -68,7 +72,7 @@ export default function Operations() {
   const exportRows = visible.map(s => ({
     ...s,
     observation: s.observedAt ?? "Unknown",
-    source: s.provider ?? "Not supplied",
+    source: sourceLabel(s.provider) ?? "Not supplied",
   }));
   return (
     <>
@@ -77,7 +81,9 @@ export default function Operations() {
         description="Track progress and resolve exceptions"
         actions={
           <div className="flex flex-wrap gap-2">
-            {mode === "live" && (
+            {mode === "live" &&
+              canCreateShipment(user) &&
+              !awaitingWorkspace(shipments) && (
               <CreateShipment
                 onCreated={id => navigate("/supply-chain/shipments/" + id)}
               />
