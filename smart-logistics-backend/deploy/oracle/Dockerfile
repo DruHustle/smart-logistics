@@ -58,7 +58,8 @@ ENV NODE_ENV=production \
     PORT=10000 \
     NODE_API_URL=http://127.0.0.1:10001 \
     OPERATIONS_SERVICE_URL=http://127.0.0.1:10002 \
-    SUPPLY_CHAIN_SERVICE_URL=http://127.0.0.1:10003
+    SUPPLY_CHAIN_SERVICE_URL=http://127.0.0.1:10003 \
+    CLIENT_IP_HEADER=cf-connecting-ip
 
 EXPOSE 10000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

@@ -21,6 +21,13 @@ mounts the server CA read-only at `/run/onesa/logistics-db-ca.crt` for verify-fu
 private manifests, `.deployment.lock`, retention policy, database identities,
 queues and credentials; an ingress change does not relocate or copy them.
 
+The image sets `CLIENT_IP_HEADER=cf-connecting-ip`. The gateway replaces
+`X-Forwarded-For` with its own peer, so the Node API keys per-visitor rate limits
+on the Cloudflare visitor address instead. It honours that header only for
+loopback requests from the in-container gateway and only when it holds one valid
+IP address. Keep the port loopback-only and behind the Cloudflare tunnel; clear
+the variable if the API is ever served without that edge.
+
 ## Historical source binding — October 2026
 
 The October deployment used the separate **Software Engineering Backend** VM,

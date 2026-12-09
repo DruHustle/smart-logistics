@@ -14,6 +14,7 @@ import crypto from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { escapeHtml } from "./controllers/operationsController";
 import { rateLimit } from "./middleware/rateLimit";
+import { clientAddress } from "./middleware/clientAddress";
 import { Request, Response } from "express";
 
 test("API and authentication limits use independent windows and cover changing paths", () => {
@@ -45,6 +46,119 @@ test("API and authentication limits use independent windows and cover changing p
   );
   assert.equal(status, 429);
   assert.equal(allowed, 2);
+});
+
+const withClientIpHeader = async (value: string | undefined, run: () => Promise<void> | void) => {
+  const previous = process.env.CLIENT_IP_HEADER;
+  if (value === undefined) delete process.env.CLIENT_IP_HEADER;
+  else process.env.CLIENT_IP_HEADER = value;
+  try {
+    await run();
+  } finally {
+    if (previous === undefined) delete process.env.CLIENT_IP_HEADER;
+    else process.env.CLIENT_IP_HEADER = previous;
+  }
+};
+
+const gatewayRequest = (
+  remoteAddress: string,
+  headers: Record<string, string | string[]> = {},
+) =>
+  ({
+    ip: "172.18.0.1",
+    socket: { remoteAddress },
+    headers,
+  }) as unknown as Request;
+
+test("client address honours the declared edge header only for gateway loopback requests", async () => {
+  await withClientIpHeader("CF-Connecting-IP", () => {
+    for (const peer of ["127.0.0.1", "::ffff:127.0.0.1", "::1"]) {
+      assert.equal(
+        clientAddress(gatewayRequest(peer, { "cf-connecting-ip": "203.0.113.9" })),
+        "203.0.113.9",
+      );
+    }
+    assert.equal(
+      clientAddress(gatewayRequest("127.0.0.1", { "cf-connecting-ip": "2001:db8::7" })),
+      "2001:db8::7",
+    );
+    // A non-gateway peer cannot choose its own bucket.
+    assert.equal(
+      clientAddress(gatewayRequest("198.51.100.4", { "cf-connecting-ip": "203.0.113.9" })),
+      "172.18.0.1",
+    );
+    // Lists, repeated headers and non-addresses are rejected.
+    for (const value of ["203.0.113.9, 198.51.100.1", "not-an-ip", ""]) {
+      assert.equal(
+        clientAddress(gatewayRequest("127.0.0.1", { "cf-connecting-ip": value })),
+        "172.18.0.1",
+      );
+    }
+    assert.equal(
+      clientAddress(
+        gatewayRequest("127.0.0.1", { "cf-connecting-ip": ["203.0.113.9", "203.0.113.10"] }),
+      ),
+      "172.18.0.1",
+    );
+    assert.equal(clientAddress(gatewayRequest("127.0.0.1")), "172.18.0.1");
+  });
+  await withClientIpHeader(undefined, () => {
+    assert.equal(
+      clientAddress(gatewayRequest("127.0.0.1", { "cf-connecting-ip": "203.0.113.9" })),
+      "172.18.0.1",
+    );
+  });
+});
+
+test("visitors behind the gateway receive independent rate-limit buckets", async () => {
+  const limiter = rateLimit(60_000, 1);
+  let status = 200;
+  let allowed = 0;
+  const res = {
+    setHeader() {},
+    status(value: number) {
+      status = value;
+      return this;
+    },
+    json() {},
+  } as unknown as Response;
+  await withClientIpHeader("cf-connecting-ip", () => {
+    limiter(gatewayRequest("127.0.0.1", { "cf-connecting-ip": "203.0.113.1" }), res, () => allowed++);
+    limiter(gatewayRequest("127.0.0.1", { "cf-connecting-ip": "203.0.113.2" }), res, () => allowed++);
+    assert.equal(allowed, 2);
+    assert.equal(status, 200);
+    limiter(gatewayRequest("127.0.0.1", { "cf-connecting-ip": "203.0.113.1" }), res, () => allowed++);
+    assert.equal(allowed, 2);
+    assert.equal(status, 429);
+  });
+});
+
+test("the API limiter keys real requests by the declared edge address", async () => {
+  const server = app.listen(0);
+  try {
+    const address = server.address();
+    assert(address && typeof address === "object");
+    const base = `http://127.0.0.1:${address.port}`;
+    const remaining = async (visitor: string) => {
+      const response = await fetch(`${base}/api/limiter-probe`, {
+        headers: { "CF-Connecting-IP": visitor },
+      });
+      await response.arrayBuffer();
+      return Number(response.headers.get("ratelimit-remaining"));
+    };
+    await withClientIpHeader("cf-connecting-ip", async () => {
+      const first = await remaining("198.51.100.21");
+      assert.equal(await remaining("198.51.100.22"), first);
+      assert.equal(await remaining("198.51.100.21"), first - 1);
+    });
+    await withClientIpHeader(undefined, async () => {
+      const first = await remaining("198.51.100.31");
+      // Without a declared edge proxy the header is ignored, so a caller cannot pick a fresh bucket.
+      assert.equal(await remaining("198.51.100.32"), first - 1);
+    });
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 });
 
 test("API errors return JSON and unsafe cross-site cookie requests are rejected", async () => {
