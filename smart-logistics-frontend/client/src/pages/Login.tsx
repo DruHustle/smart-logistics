@@ -198,7 +198,6 @@ export default function Login() {
           )}
           {(hostedWorkspace || onesaEnabled) && signInMode === "live" && (
             <Button
-              variant="outline"
               className="w-full"
               disabled={isLoading}
               onClick={() => void signInWithOnesa()}
@@ -382,7 +381,7 @@ export default function Login() {
           </details>}
 
           <div className="mt-6 text-center text-xs text-muted-foreground">
-            <p>Account access through Onesa Company Portal</p>
+            <p>Your account is managed by Onesa and works across Onesa products.</p>
           </div>
         </CardContent>
       </Card>
