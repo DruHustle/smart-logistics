@@ -28,16 +28,17 @@ import {
   DropdownMenuSeparator,
 } from "./ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
-import { useData } from "@/contexts/DataContext";
+import { useData, awaitingWorkspace } from "@/contexts/DataContext";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { routes, permitted, routeFor } from "@/lib/routes";
 import NotificationCenter from "./NotificationCenter";
 import { SectionNav, WorkspacePending } from "./Workspace";
 import { safeSessionStorage } from "@/lib/storage";
+import { onesaLinks } from "@/lib/portal-account";
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [path, navigate] = useLocation();
   const { user, logout } = useAuth();
-  const { mode, setMode, demoIdentity } = useData();
+  const { mode, setMode, demoIdentity, shipments } = useData();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const main = useRef<HTMLElement>(null);
@@ -48,6 +49,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     window.scrollTo(0, 0);
   };
   const current = routeFor(path);
+  // Data pages would only repeat "pending" in every panel; show one clear
+  // next-steps card instead. Assistant and account pages stay usable.
+  const pendingWorkspace = mode === "live" && awaitingWorkspace(shipments);
+  const pendingReplacesPage =
+    path.startsWith("/supply-chain/") ||
+    ["overview", "analytics", "recommendations"].includes(current?.id ?? "");
   useEffect(() => {
     if (open) focusAfterNavigation.current = true;
     setOpen(false);
@@ -295,16 +302,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ref={main}
           className="main-content"
         >
-          <WorkspacePending />
-          {children}
+          {pendingWorkspace && pendingReplacesPage ? (
+            <WorkspacePending email={user?.email} full />
+          ) : (
+            <>
+              <WorkspacePending email={user?.email} />
+              {children}
+            </>
+          )}
         </main>
         <footer className="page-footer">
-          Smart Logistics <span>Supply chain & operations workspace</span>
+          Smart Logistics{" "}
           <span>
-            {mode === "demo"
-              ? "Demonstration environment"
-              : "Workspace operations"}
+            {mode === "demo" ? "Sample data" : "Supply chain & operations workspace"}
           </span>
+          <nav aria-label="Help and legal" className="page-footer-links">
+            <a href={onesaLinks.help}>Help</a>
+            <a href={onesaLinks.privacy}>Privacy</a>
+            <a href={onesaLinks.impressum} lang="de">
+              Impressum
+            </a>
+          </nav>
         </footer>
       </div>
     </div>

@@ -1479,3 +1479,107 @@ progress::-moz-progress-bar { background:var(--primary); border-radius:3px; }
 /* Switch "off" tracks meet the 3:1 non-text contrast minimum (WCAG 1.4.11). */
 :root, .light { --switch-off: #7d8fa5; }
 .dark { --switch-off: #6b7f96; }
+
+/* ── Redesign 2026-12 ─────────────────────────────────────────────────────
+   Entry and sign-up pages, the pending-workspace card, shipment detail
+   sections, account pages, footer links and a one-row mobile header. */
+.page-footer a { color: var(--muted-foreground); text-decoration: underline; text-underline-offset: 2px; }
+.page-footer a:hover { color: var(--foreground); }
+
+@media (max-width: 767px) {
+  /* One row: menu, page actions. The page title is already the H1. */
+  .shell-header { flex-wrap: nowrap; min-height: 60px; padding: 8px 12px; gap: 6px; }
+  .header-leading { flex: 0 0 auto; }
+  .header-actions { flex: 1 1 auto; width: auto; justify-content: flex-end; gap: 6px; }
+  .mobile-page-label { display: none; }
+  .mobile-menu { min-width: 44px; height: 40px; padding: 0 10px; }
+  .mobile-menu > span { display: none; }
+  .header-select select { max-width: 76px; font-size: 13px; height: 36px; }
+}
+@media (max-width: 359px) {
+  .shell-header { flex-wrap: wrap; }
+}
+
+/* Entry page (before sign-in): sign-in first, product preview second. */
+.entry-page { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.entry-main { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 32px 16px 16px; }
+.entry-main.has-preview { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 620px); justify-content: center; align-items: start; gap: 24px; padding-top: 48px; }
+.entry-card { max-width: 420px; }
+.entry-preview { display: flex; flex-direction: column; gap: 18px; padding: 24px; }
+.entry-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin: 0; padding: 0; list-style: none; }
+.entry-features li { display: flex; gap: 12px; align-items: flex-start; }
+.entry-features li > svg { margin-top: 2px; color: var(--primary); }
+.entry-features h3 { font-size: 14px; font-weight: 650; }
+.entry-features p { margin-top: 2px; font-size: 13px; color: var(--muted-foreground); }
+.entry-feature-link { margin-top: 6px; min-height: 24px; padding: 0; border: 0; background: none; color: var(--primary); font-size: 13px; font-weight: 600; }
+.entry-feature-link:hover:not(:disabled) { text-decoration: underline; }
+.entry-feature-link:disabled { opacity: .55; }
+.entry-sample { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.entry-sample summary { cursor: pointer; font-weight: 600; }
+.entry-footer { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 16px 24px calc(16px + env(safe-area-inset-bottom)); color: #e6eef6; font-size: 13px; }
+.entry-footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.entry-footer a { color: #fff; text-decoration: underline; text-underline-offset: 3px; min-height: 24px; display: inline-flex; align-items: center; }
+@media (max-width: 1023px) {
+  .entry-main.has-preview { grid-template-columns: minmax(0, 560px); padding-top: 24px; }
+  .entry-main.has-preview .entry-card { max-width: none; }
+}
+@media (max-width: 600px) {
+  .entry-features { grid-template-columns: 1fr; }
+  .entry-preview { padding: 18px; }
+  .entry-footer { padding-inline: 16px; }
+}
+.entry-page-plain { background: var(--background); }
+.entry-page-plain .entry-footer { color: var(--muted-foreground); border-top: 1px solid var(--border); }
+.entry-page-plain .entry-footer a { color: var(--foreground); }
+.entry-steps { margin: 0; padding-left: 20px; list-style: decimal; display: grid; gap: 6px; font-size: 14px; }
+.entry-steps li::marker { color: var(--primary); font-weight: 700; }
+
+/* Pending workspace: one next-steps card instead of repeated empty panels. */
+.workspace-pending.is-full { max-width: 720px; margin: 24px auto; padding: 28px; gap: 16px; border-left-width: 4px; border-radius: 10px; }
+.workspace-pending.is-full h1 { font-size: 24px; }
+.workspace-pending.is-full > div > p { font-size: 14px; }
+.pending-steps { margin: 20px 0 4px; padding: 0; list-style: none; display: grid; gap: 14px; }
+.pending-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.pending-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--muted-foreground); }
+.pending-steps strong { color: var(--foreground); font-weight: 600; }
+.pending-steps .step-number { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--primary); color: var(--primary); font-size: 12px; font-weight: 700; }
+.pending-steps .is-done > svg { color: var(--good); margin-top: 1px; }
+.pending-help { margin-top: 16px !important; font-size: 13px; color: var(--muted-foreground); }
+.pending-help a { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 600px) { .workspace-pending.is-full { margin: 8px 0; padding: 20px 16px; } }
+
+/* Shipment detail: status beside the title, actions as titled sections. */
+.page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.page-title-row .status-badge { font-size: 13px; padding: 4px 10px; }
+.shipment-actions { display: grid; gap: 10px; }
+.shipment-actions > h2 { font-size: 16px; }
+.action-disclosure { background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.action-disclosure > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 12px 16px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--foreground); list-style: none; }
+.action-disclosure > summary::-webkit-details-marker { display: none; }
+.action-disclosure > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--muted-foreground); border-bottom: 2px solid var(--muted-foreground); transform: rotate(45deg); transition: transform .15s ease; margin-right: 4px; }
+.action-disclosure[open] > summary::after { transform: rotate(-135deg); }
+.action-disclosure[open] > summary { border-bottom: 1px solid var(--border); }
+.action-disclosure > :not(summary) { padding: 16px; }
+.stock-body { display: grid; gap: 14px; }
+.stock-body h3 { font-size: 14px; }
+.stock-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.stock-choices button { white-space: normal; height: auto; min-height: 36px; text-align: left; }
+.stock-allocations { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.stock-allocations li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; }
+.stock-form { display: grid; gap: 12px; max-width: 520px; padding: 14px; border-radius: 8px; background: var(--muted); }
+.stock-history { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--muted-foreground); }
+.profile-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.profile-facts dt { font-size: 13px; color: var(--muted-foreground); }
+.profile-facts dd { margin: 2px 0 0; font-weight: 600; }
+@media (max-width: 600px) {
+  .preference-row.action-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .preference-row.action-row > a, .preference-row.action-row > button { align-self: flex-start; }
+}
+.page-footer { font-size: 12px; flex-wrap: wrap; align-items: center; }
+.page-footer span:last-child { margin-left: 0; }
+.page-footer-links { display: flex; gap: 6px 16px; margin-left: auto; }
+.page-footer-links a { min-height: 24px; display: inline-flex; align-items: center; }
+/* Warehouse stock: on narrow screens the toggle moves under the title
+   instead of squeezing it into a thin column. */
+.stock-panel > .panel-header { flex-wrap: wrap; gap: 10px 16px; }
+.stock-panel > .panel-header > div { flex: 1 1 220px; min-width: 0; }

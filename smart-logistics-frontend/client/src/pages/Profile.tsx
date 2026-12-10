@@ -14,14 +14,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
 import {
   User,
-  Mail,
   Shield,
-  Camera,
   Key,
   LogOut,
   Eye,
   EyeOff,
+  ExternalLink,
 } from "lucide-react";
+import { PageHeader } from "@/components/Workspace";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -129,24 +129,23 @@ export default function Profile() {
   };
 
   return (
-    <div className="space-y-8 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-semibold">Profile</h1>
-        <p className="text-muted-foreground mt-1">
-          Manage your account and preferences.
-        </p>
-      </div>
+    <div className="space-y-6 max-w-4xl">
+      <PageHeader
+        eyebrow="Account"
+        title="Profile"
+        description="Your name, sign-in and session for Smart Logistics."
+      />
 
       <div className="grid gap-6">
         {/* Profile Overview */}
         <Card className="glass border-border">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <User className="w-5 h-5 text-primary" />
-              <CardTitle>Profile Overview</CardTitle>
+              <User className="w-5 h-5 text-primary" aria-hidden="true" />
+              <CardTitle>Your details</CardTitle>
             </div>
             <CardDescription>
-              Your personal information and account details.
+              Your name appears on shipment updates and review history.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -161,37 +160,37 @@ export default function Profile() {
                     </AvatarFallback>
                   </Avatar>
                 </div>
-                <label
-                  htmlFor="avatar-upload"
-                  className="text-xs font-medium text-primary"
-                >
-                  {demoIdentity
-                    ? "Demo profile image (max 500 KB)"
-                    : "Profile image updates unavailable"}
-                </label>
-                <input
-                  id="avatar-upload"
-                  type="file"
-                  accept="image/*"
-                  aria-label="Demo profile image"
-                  className="text-xs max-w-[180px]"
-                  onChange={handleAvatarUpload}
-                  disabled={isUploading || !demoIdentity}
-                />
-                <p className="text-xs text-muted-foreground max-w-[180px]">
-                  {!demoIdentity
-                    ? "The production API supports name updates only."
-                    : isUploading
-                      ? "Reading image…"
-                      : "Stored only in the demo session."}
-                </p>
+                {demoIdentity && (
+                  <>
+                    <label
+                      htmlFor="avatar-upload"
+                      className="text-xs font-medium text-primary"
+                    >
+                      Demo profile image (max 500 KB)
+                    </label>
+                    <input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      aria-label="Demo profile image"
+                      className="text-xs max-w-[180px]"
+                      onChange={handleAvatarUpload}
+                      disabled={isUploading}
+                    />
+                    <p className="text-xs text-muted-foreground max-w-[180px]">
+                      {isUploading
+                        ? "Reading image…"
+                        : "Stored only in the demo session."}
+                    </p>
+                  </>
+                )}
               </div>
 
               {/* Info Section */}
               <div className="flex-1 space-y-4 w-full">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
+                    <Label htmlFor="name">Full name</Label>
                     <div className="flex gap-2">
                       <Input
                         id="name"
@@ -205,13 +204,13 @@ export default function Profile() {
                           disabled={isUpdatingName}
                           size="sm"
                         >
-                          {isUpdatingName ? "..." : "Save"}
+                          {isUpdatingName ? "Saving…" : "Save"}
                         </Button>
                       )}
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="email">Email Address</Label>
+                    <Label htmlFor="email">Email</Label>
                     <Input
                       id="email"
                       value={user?.email || ""}
@@ -220,26 +219,16 @@ export default function Profile() {
                     />
                   </div>
                 </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
-                    <Input
-                      id="role"
-                      value={user?.role || "user"}
-                      readOnly
-                      className="bg-muted border-border capitalize"
-                    />
+                <dl className="profile-facts">
+                  <div>
+                    <dt>Role</dt>
+                    <dd className="capitalize">{user?.role || "user"}</dd>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="joined">Session Status</Label>
-                    <Input
-                      id="joined"
-                      value="Authenticated"
-                      readOnly
-                      className="bg-muted border-border"
-                    />
+                  <div>
+                    <dt>Data</dt>
+                    <dd>{demoIdentity ? "Sample data only" : "Your workspace"}</dd>
                   </div>
-                </div>
+                </dl>
               </div>
             </div>
           </CardContent>
@@ -249,28 +238,37 @@ export default function Profile() {
         <Card className="glass border-border">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-amber-400" />
-              <CardTitle>Security</CardTitle>
+              <Shield className="w-5 h-5 text-primary" aria-hidden="true" />
+              <CardTitle>Sign-in and security</CardTitle>
             </div>
             <CardDescription>
-              Manage your account security settings.
+              {hostedWorkspace && !demoIdentity
+                ? "Your Onesa account signs you in to every Onesa product. Change your password and two-step sign-in there."
+                : "Change the password for this account."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <Label className="text-base flex items-center gap-2">
-                  <Key className="w-4 h-4" />
-                  Password
-                </Label>
+                <p className="text-base font-medium flex items-center gap-2">
+                  <Key className="w-4 h-4" aria-hidden="true" />
+                  {hostedWorkspace && !demoIdentity
+                    ? "Password and two-step sign-in"
+                    : "Password"}
+                </p>
                 <p className="text-sm text-muted-foreground">
-                  Change your account password.
+                  {hostedWorkspace && !demoIdentity
+                    ? "Managed in your Onesa account."
+                    : "Use 12 to 128 characters."}
                 </p>
               </div>
               {hostedWorkspace && !demoIdentity ? (
-                <a className="underline" href={portalSecurity}>
-                  Manage Onesa account security
-                </a>
+                <Button asChild variant="outline">
+                  <a href={portalSecurity}>
+                    Manage Onesa account
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                </Button>
               ) : (
                 <Dialog
                   open={isPasswordDialogOpen}
@@ -281,12 +279,12 @@ export default function Profile() {
                       variant="outline"
                       className="border-border hover:bg-muted"
                     >
-                      Change Password
+                      Change password
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="glass border-border">
                     <DialogHeader>
-                      <DialogTitle>Change Password</DialogTitle>
+                      <DialogTitle>Change password</DialogTitle>
                       <DialogDescription>
                         {demoIdentity
                           ? "Validate the demo flow; published demo credentials remain fixed."
@@ -296,7 +294,7 @@ export default function Profile() {
                     <div className="space-y-4 pt-4">
                       <div className="space-y-2">
                         <Label htmlFor="current-password">
-                          Current Password
+                          Current password
                         </Label>
                         <div className="relative">
                           <Input
@@ -325,7 +323,7 @@ export default function Profile() {
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="new-password">New Password</Label>
+                        <Label htmlFor="new-password">New password</Label>
                         <Input
                           id="new-password"
                           type={showPasswords ? "text" : "password"}
@@ -336,7 +334,7 @@ export default function Profile() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="confirm-password">
-                          Confirm New Password
+                          Confirm new password
                         </Label>
                         <Input
                           id="confirm-password"
@@ -351,51 +349,32 @@ export default function Profile() {
                         disabled={isChangingPassword}
                         className="w-full"
                       >
-                        {isChangingPassword ? "Changing..." : "Change Password"}
+                        {isChangingPassword ? "Changing…" : "Change password"}
                       </Button>
                     </div>
                   </DialogContent>
                 </Dialog>
               )}
             </div>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="text-base flex items-center gap-2">
-                  <Mail className="w-4 h-4" />
-                  Email Verification
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  Email verification status is not supplied by the account API.
-                </p>
-              </div>
-              <span className="px-3 py-1 rounded-full bg-muted text-muted-foreground text-sm font-medium">
-                Not available
-              </span>
-            </div>
           </CardContent>
         </Card>
 
         {/* Danger Zone */}
-        <Card className="glass border-red-500/20">
+        <Card className="glass border-border">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <LogOut className="w-5 h-5 text-muted-foreground" />
+              <LogOut className="w-5 h-5 text-primary" aria-hidden="true" />
               <CardTitle>Session</CardTitle>
             </div>
-            <CardDescription>Manage your current session.</CardDescription>
+            <CardDescription>
+              Sign out on shared or public computers when you finish.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="text-base">Sign Out</Label>
-                <p className="text-sm text-muted-foreground">
-                  End your current session and return to login.
-                </p>
-              </div>
-              <Button variant="destructive" onClick={handleLogout}>
-                Sign Out
-              </Button>
-            </div>
+            <Button variant="outline" onClick={handleLogout}>
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              Sign out
+            </Button>
           </CardContent>
         </Card>
       </div>

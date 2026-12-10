@@ -30,9 +30,13 @@ for (const role of ["admin", "engineer", "analyst", "demo"] as const) {
       ).toBeVisible();
     }
     await page.goto("/#/profile");
-    await expect(page.getByLabel("Role", { exact: true })).toHaveValue(
-      role === "demo" ? "user" : role
-    );
+    await expect(
+      page
+        .locator(".profile-facts div", {
+          has: page.getByText("Role", { exact: true }),
+        })
+        .locator("dd")
+    ).toHaveText(role === "demo" ? "user" : role);
   });
 }
 test("filters, summaries, map markers, pagination and exports share their visible scope", async ({
@@ -304,19 +308,19 @@ test("profile update, password validation, logout cleanup and 404 recovery still
   await page.reload();
   await expect(page.getByLabel("Full Name")).toHaveValue("Updated Demo");
   await page
-    .getByRole("button", { name: "Change Password", exact: true })
+    .getByRole("button", { name: "Change password", exact: true })
     .first()
     .click();
-  await page.getByLabel("Current Password", { exact: true }).fill("admin123");
+  await page.getByLabel("Current password", { exact: true }).fill("admin123");
   await page
-    .getByLabel("New Password", { exact: true })
+    .getByLabel("New password", { exact: true })
     .fill("new-demo-password");
   await page
-    .getByLabel("Confirm New Password", { exact: true })
+    .getByLabel("Confirm new password", { exact: true })
     .fill("new-demo-password");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Change Password", exact: true })
+    .getByRole("button", { name: "Change password", exact: true })
     .click();
   await expect(
     page.getByText(

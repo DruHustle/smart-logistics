@@ -125,11 +125,18 @@ function Detail({ kind, id, tracking = false }: Props) {
         ← Return to filtered {kind}
       </Link>
       <PageHeader
-        eyebrow={kind === "shipments" ? "Shipment detail" : "Operational order"}
+        eyebrow={kind === "shipments" ? "Shipment" : "Order"}
         title={
           shipment?.trackingNumber ?? order?.orderNumber ?? "Record detail"
         }
-        description={kind === "shipments" ? "Shipment details, tracking history and next steps." : "Order details, status and next steps."}
+        titleAddon={record ? <StatusBadge value={record.status} /> : undefined}
+        description={
+          shipment
+            ? `${shipment.origin} → ${shipment.destination}${shipment.estimatedArrival ? " · Due " + formatTime(shipment.estimatedArrival) : ""}`
+            : kind === "shipments"
+              ? "Shipment details, tracking history and next steps."
+              : "Order details, status and next steps."
+        }
       />
       <SourceNote />
       {kind === "shipments" && (
@@ -162,12 +169,12 @@ function Detail({ kind, id, tracking = false }: Props) {
                 ? "Access denied"
                 : error instanceof ReadError && error.status === 404
                   ? "Record not found"
-                  : "Source unavailable"
+                  : "Couldn't load this record"
             }
             description={error.message}
             action={
               <Button variant="outline" onClick={() => setRetry(v => v + 1)}>
-                Retry read
+                Try again
               </Button>
             }
           />
@@ -175,28 +182,10 @@ function Detail({ kind, id, tracking = false }: Props) {
       ) : (
         record && (
           <>
-            {kind === "shipments" && !tracking && mode === "live" &&
-              (user?.role === "admin" || user?.role === "engineer") && (
-                <>
-                  <details className="source-details"
-                    onToggle={event => setQuotesOpen(event.currentTarget.open)}>
-                    <summary>Shipping quotes</summary>
-                    {quotesOpen && <ShipmentQuotes shipment={id} />}
-                  </details>
-                  <details className="source-details"
-                    onToggle={event => setDispatchOpen(event.currentTarget.open)}>
-                    <summary>Driver assignment</summary>
-                    {dispatchOpen && <ShipmentDriver shipment={id} />}
-                  </details>
-                </>
-              )}
-            {kind === "shipments" && mode === "live" && (
-              <ShipmentStock shipment={id} />
-            )}
             {tracking ? (
               <Panel
                 title="Tracking events"
-                description="Provider observation and receipt times are preserved. No event payload is interpreted as a current provider connection."
+                description="Each update shows when the carrier observed it and when we received it."
               >
                 {events.length > 0 && (
                   <Suspense
@@ -224,7 +213,7 @@ function Detail({ kind, id, tracking = false }: Props) {
                 ) : (
                   <EmptyState
                     title="No tracking events in this page"
-                    description="No provider event history was returned. A shipment database record alone does not prove active tracking."
+                    description="No carrier updates have been received for this shipment yet. Updates appear here once a connected carrier reports on its tracking reference."
                   />
                 )}
                 {mode === "live" && (
@@ -301,20 +290,20 @@ function Detail({ kind, id, tracking = false }: Props) {
                         <dd>{formatTime(shipment.actualArrival)}</dd>
                       </div>
                       <div>
-                        <dt>Latest recorded event evidence</dt>
+                        <dt>Latest tracking update</dt>
                         <dd>
-                          {sourceLabel(shipment.provider) ?? "Provider not supplied"}
+                          {sourceLabel(shipment.provider) ?? "Source not recorded"}
                           <Freshness shipment={shipment} />
                           Received {formatTime(shipment.receivedAt)}
                         </dd>
                       </div>
                       <div>
-                        <dt>Coordinates supplied by source</dt>
+                        <dt>Last reported position</dt>
                         <dd>
                           {shipment.latitude !== null &&
                           shipment.longitude !== null
                             ? `${shipment.latitude}, ${shipment.longitude}`
-                            : "Not supplied"}
+                            : "Not reported"}
                         </dd>
                       </div>
                     </>
@@ -326,29 +315,48 @@ function Detail({ kind, id, tracking = false }: Props) {
                         <dd>{order.customerId ?? "Not supplied"}</dd>
                       </div>
                       <div>
-                        <dt>Source amount</dt>
+                        <dt>Amount</dt>
                         <dd>
                           {order.totalAmount ?? "Not supplied"} ·{" "}
                           {order.currency ?? "Currency unknown"}
                         </dd>
                       </div>
                       <div>
-                        <dt>Source identity</dt>
-                        <dd>node.orders · Numeric ID {order.id}</dd>
+                        <dt>Record ID</dt>
+                        <dd>#{order.id}</dd>
                       </div>
                     </>
                   )}
                 </dl>
               </Panel>
             )}
-            <Panel title="Available context">
-              <p className="muted text-xs">
+            {kind === "shipments" && !tracking && mode === "live" &&
+              (user?.role === "admin" || user?.role === "engineer") && (
+                <section className="shipment-actions" aria-labelledby="shipment-actions-title">
+                  <h2 id="shipment-actions-title">Plan and dispatch</h2>
+                  <details className="action-disclosure"
+                    onToggle={event => setQuotesOpen(event.currentTarget.open)}>
+                    <summary>Shipping quotes</summary>
+                    {quotesOpen && <ShipmentQuotes shipment={id} />}
+                  </details>
+                  <details className="action-disclosure"
+                    onToggle={event => setDispatchOpen(event.currentTarget.open)}>
+                    <summary>Driver assignment</summary>
+                    {dispatchOpen && <ShipmentDriver shipment={id} />}
+                  </details>
+                </section>
+              )}
+            {kind === "shipments" && mode === "live" && (
+              <ShipmentStock shipment={id} />
+            )}
+            <Panel title="Related records">
+              <p className="muted text-sm">
                 {shipment
-                  ? "This shipment contract has no authorized order or document association."
-                  : "Line items, supplier and shipment associations are not supplied."}
+                  ? "No order or document is linked to this shipment yet."
+                  : "No line items, supplier or linked shipments are recorded for this order."}
               </p>
               <Link
-                className="record-link inline-block mt-3 text-xs"
+                className="record-link inline-block mt-3 text-sm"
                 href={`/insights/assistant?item=${encodeURIComponent((shipment ? "shipment:" : "order:") + id)}&q=${encodeURIComponent("Look up " + (shipment?.trackingNumber ?? order?.orderNumber))}`}
               >
                 Ask Assistant about this record ↗

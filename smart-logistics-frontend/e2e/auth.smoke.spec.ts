@@ -159,7 +159,13 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
   );
 
   await page.goto(hosted);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Explore Smart Logistics");
+  // Sign-in is the first and only primary action; the preview follows it.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to Smart Logistics");
+  await expect(page.getByRole("heading", { level: 2, name: "What you can do" })).toBeVisible();
+  const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+  await expect(signIn).toBeInViewport();
+  for (const name of ["Help", "Privacy", "Impressum", "Accessibility"])
+    await expect(page.getByRole("navigation", { name: "Help and legal" }).getByRole("link", { name, exact: true })).toBeVisible();
   for (const name of [
     "Operational overview",
     "Shipment tracking",
@@ -169,7 +175,7 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
     "Logistics assistant",
   ]) {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Sign in for ${name.toLowerCase()}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Sign in to open ${name.toLowerCase()}` })).toBeVisible();
   }
   await expect(page.getByText("Demo accounts", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
@@ -184,7 +190,7 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
   await expect.poll(() => [...apiRequests].sort()).toEqual([
     "/api/auth/onesa/config", "/api/auth/session-state",
   ]);
-  await page.getByRole("button", { name: "Sign in for shipment tracking" }).click();
+  await page.getByRole("button", { name: "Sign in to open shipment tracking" }).click();
   await expect(page).toHaveURL("https://identity.example.test/authorize");
 });
 

@@ -1,4 +1,5 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
+import { onesaLinks } from "@/lib/portal-account";
 import { Link, useLocation } from "wouter";
 import { Button } from "./ui/button";
 import { useData, Source, awaitingWorkspace } from "@/contexts/DataContext";
@@ -18,6 +19,7 @@ import {
   ArrowUpRight,
   Database,
   RefreshCw,
+  Copy,
 } from "lucide-react";
 const metricIcons = {
   shipments: Truck,
@@ -33,11 +35,13 @@ const metricIcons = {
 export function PageHeader({
   eyebrow,
   title,
+  titleAddon,
   description,
   actions,
 }: {
   eyebrow?: string;
   title: string;
+  titleAddon?: ReactNode;
   description: string;
   actions?: ReactNode;
 }) {
@@ -45,7 +49,14 @@ export function PageHeader({
     <header className="page-header">
       <div>
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1>{title}</h1>
+        {titleAddon ? (
+          <div className="page-title-row">
+            <h1>{title}</h1>
+            {titleAddon}
+          </div>
+        ) : (
+          <h1>{title}</h1>
+        )}
         <p className="muted">{description}</p>
       </div>
       {actions && <div className="actions">{actions}</div>}
@@ -306,27 +317,84 @@ export function Freshness({
   );
 }
 /**
- * Shown above live pages when the signed-in account exists but no workspace
- * membership has been provisioned yet (new sign-ups land here). Sample data is
- * offered explicitly; it is never mixed into the live views.
+ * Shown when the signed-in account exists but no workspace membership has been
+ * provisioned yet (new sign-ups land here). `full` replaces data pages that
+ * would otherwise repeat the same pending message in every panel. Sample data
+ * is offered explicitly; it is never mixed into the live views.
  */
-export function WorkspacePending() {
+export function WorkspacePending({
+  email,
+  full = false,
+}: {
+  email?: string;
+  full?: boolean;
+}) {
   const { mode, setMode, shipments, refresh } = useData();
+  const [copied, setCopied] = useState(false);
   if (mode !== "live" || !awaitingWorkspace(shipments)) return null;
+  const Heading = full ? "h1" : "h2";
+  const copy = async () => {
+    if (!email) return;
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
   return (
     <section
       role="status"
       aria-labelledby="workspace-pending-title"
-      className="workspace-pending"
+      className={full ? "workspace-pending is-full" : "workspace-pending"}
     >
-      <Clock3 size={20} aria-hidden="true" />
+      <Clock3 size={full ? 28 : 20} aria-hidden="true" />
       <div>
-        <h2 id="workspace-pending-title">Your workspace access is pending</h2>
+        <Heading id="workspace-pending-title">
+          Your workspace access is pending
+        </Heading>
         <p>
           Your Smart Logistics account is ready. An administrator needs to add
-          you to a workspace before live shipments and orders appear here. You
-          may need to sign in again once access is granted.
+          you to your team's workspace before live shipments and orders appear
+          here.
         </p>
+        {full && (
+          <ol className="pending-steps">
+            <li className="is-done">
+              <CheckCircle2 size={22} aria-hidden="true" />
+              <span>
+                <strong>Account created</strong>
+                {email && <>Signed in as {email}</>}
+              </span>
+            </li>
+            <li>
+              <span className="step-number" aria-hidden="true">2</span>
+              <span>
+                <strong>Ask your administrator to add you</strong>
+                Send them the email address you signed in with.
+                {email && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2 w-fit"
+                    onClick={() => void copy()}
+                  >
+                    <Copy size={14} aria-hidden="true" />
+                    {copied ? "Email copied" : "Copy my email"}
+                  </Button>
+                )}
+              </span>
+            </li>
+            <li>
+              <span className="step-number" aria-hidden="true">3</span>
+              <span>
+                <strong>Sign in again once you are added</strong>
+                Your live shipments and orders then appear on the overview.
+              </span>
+            </li>
+          </ol>
+        )}
         <div className="workspace-pending-actions">
           <Button type="button" onClick={() => setMode("demo")}>
             Explore sample data
@@ -335,6 +403,12 @@ export function WorkspacePending() {
             <RefreshCw size={14} aria-hidden="true" /> Check again
           </Button>
         </div>
+        {full && (
+          <p className="pending-help">
+            Not sure who your administrator is?{" "}
+            <a href={onesaLinks.help}>Contact Onesa</a> and we will connect you.
+          </p>
+        )}
       </div>
     </section>
   );

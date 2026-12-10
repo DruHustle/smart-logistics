@@ -51,7 +51,7 @@ for (const scheme of ["light", "dark"] as const)
       await expectAccessible(page, `${scheme} ${screen}`);
     });
 
-test("live screens and account pages meet WCAG 2.2 AA", async ({ page }) => {
+test("live screens, shipment actions and account pages meet WCAG 2.2 AA", async ({ page }) => {
   test.slow();
   await liveSession(page);
   for (const path of ["/#/", "/#/supply-chain/shipments", "/#/supply-chain/shipments/77", "/#/settings", "/#/profile"]) {
@@ -59,6 +59,31 @@ test("live screens and account pages meet WCAG 2.2 AA", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expectAccessible(page, path);
   }
+});
+
+test("a new account without a workspace sees one next-steps card, not repeated empty panels", async ({ page }) => {
+  await liveSession(page, "user");
+  await page.route("**/api/operations/shipments?**", route =>
+    route.fulfill({ status: 403, json: { error: "Workspace required", code: "WORKSPACE_REQUIRED" } })
+  );
+  await page.route("**/api/operations/orders?**", route =>
+    route.fulfill({ status: 403, json: { error: "Workspace required", code: "WORKSPACE_REQUIRED" } })
+  );
+  await page.goto("/#/");
+  await expect(page.getByRole("heading", { level: 1, name: "Your workspace access is pending" })).toBeVisible();
+  await expect(page.getByText("Signed in as fixture@example.test")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Workspace access pending", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Operational overview" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Contact Onesa" })).toHaveAttribute("href", "https://onesa.eu/en/contact");
+  await expectAccessible(page, "pending overview");
+  // Account pages and the assistant stay usable with a compact banner.
+  await page.goto("/#/settings");
+  await expect(page.getByRole("heading", { level: 1, name: "Preferences" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Your workspace access is pending" })).toBeVisible();
+  // Sample data remains one click away.
+  await page.goto("/#/");
+  await page.getByRole("button", { name: "Explore sample data" }).click();
+  await expect(page.getByRole("heading", { name: "Operational overview" })).toBeVisible();
 });
 
 test("shipments lead with creating a shipment and never show a dead-end dialog", async ({ page }) => {
@@ -77,4 +102,29 @@ test("roles without integration access do not see the carrier link", async ({ pa
   await expect(page.getByRole("heading", { level: 1, name: "Shipments" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect a carrier" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Create shipment" })).toHaveCount(0);
+});
+
+test("shipment detail shows status beside the reference and the route with its due date", async ({ page }) => {
+  await liveSession(page, "admin");
+  await page.goto("/#/supply-chain/shipments/77");
+  const header = page.locator(".page-header");
+  await expect(header.getByRole("heading", { level: 1, name: "LIVE-TRACK-77" })).toBeVisible();
+  await expect(header.getByText("In transit", { exact: true })).toBeVisible();
+  await expect(header.getByText(/Harare → Bulawayo · Due /)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Plan and dispatch" })).toBeVisible();
+});
+
+test("account pages offer the Onesa account instead of disabled controls", async ({ page }) => {
+  await liveSession(page, "admin");
+  await page.goto("/#/settings");
+  await expect(page.getByRole("heading", { level: 1, name: "Preferences" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unavailable" })).toHaveCount(0);
+  await expect(page.getByText("Demo shipment alerts")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Manage administrators" })).toHaveAttribute("href", "https://account.onesa.eu/admin?product=logistics");
+  await page.goto("/#/profile");
+  await expect(page.getByText("Session status")).toHaveCount(0);
+  await expect(page.getByText("Email verification")).toHaveCount(0);
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  for (const name of ["Help", "Privacy", "Impressum"])
+    await expect(page.getByRole("contentinfo").getByRole("link", { name, exact: true })).toBeVisible();
 });

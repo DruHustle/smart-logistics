@@ -7,6 +7,12 @@ import { useData } from "@/contexts/DataContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { ExternalLink } from "lucide-react";
+import {
+  hostedWorkspace,
+  onesaAdministration,
+  portalSecurity,
+} from "@/lib/portal-account";
 export default function Settings() {
   const { preferences, update } = usePreferences();
   const { mode } = useData();
@@ -16,9 +22,8 @@ export default function Settings() {
       <PageHeader
         eyebrow="Account"
         title="Preferences"
-        description="Appearance and accessibility settings persist on this device. Account preferences are scoped to the signed-in user."
+        description="Appearance applies to this device. Notification choices follow your account."
       />
-      {user?.role === "admin" && <p><a href="https://account.onesa.eu/admin?product=logistics">Manage Onesa administrators</a></p>}
       <div className="max-w-3xl space-y-5">
         <Panel title="Appearance">
           <div className="preference-row theme-preference">
@@ -59,55 +64,67 @@ export default function Settings() {
           </div>
         </Panel>
         <Panel title="Notifications">
-          <div className="preference-row">
-            <div>
-              <label htmlFor="shipment-notifications">
-                Demo shipment alerts
-              </label>
-              <p className="muted">
-                {mode === "demo"
-                  ? "Show demonstration shipment exceptions in the notification panel."
-                  : "This preference applies only to Demo mode. Review email preferences are available below."}
-              </p>
+          {mode === "demo" && (
+            <div className="preference-row">
+              <div>
+                <label htmlFor="shipment-notifications">
+                  Demo shipment alerts
+                </label>
+                <p className="muted">
+                  Show sample shipment exceptions in the notification panel.
+                </p>
+              </div>
+              <Switch
+                id="shipment-notifications"
+                checked={preferences.shipmentNotifications}
+                onCheckedChange={shipmentNotifications =>
+                  update({ shipmentNotifications })
+                }
+              />
             </div>
-            <Switch
-              id="shipment-notifications"
-              disabled={mode !== "demo"}
-              checked={mode === "demo" && preferences.shipmentNotifications}
-              onCheckedChange={shipmentNotifications =>
-                update({ shipmentNotifications })
-              }
-            />
-          </div>
+          )}
           <NotificationDeliveryPreferences />
         </Panel>
         <NodeRedPackages />
-        <Panel title="Security capabilities">
-          <div className="preference-row">
-            <div>
-              <h3>Two-factor authentication</h3>
-              <p className="muted">
-                No setup endpoint is available for this account.
-              </p>
-            </div>
-            <Button variant="outline" disabled>
-              Unavailable
-            </Button>
-          </div>
-          {user?.role === "admin" && (
-            <div className="preference-row">
+        {hostedWorkspace && mode === "live" && (
+          <Panel title="Sign-in and security">
+            <div className="preference-row action-row">
               <div>
-                <h3>API-key management</h3>
+                <h3>Password and two-step sign-in</h3>
                 <p className="muted">
-                  No authorized key-management workflow is implemented.
+                  Your Onesa account signs you in to every Onesa product.
+                  Change your password and two-step sign-in there.
                 </p>
               </div>
-              <Button variant="outline" disabled>
-                Unavailable
+              <Button asChild variant="outline">
+                <a href={portalSecurity}>
+                  Manage Onesa account
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
               </Button>
             </div>
-          )}
-        </Panel>
+          </Panel>
+        )}
+        {user?.role === "admin" && (
+          <Panel title="Administration">
+            <div className="preference-row action-row">
+              <div>
+                <h3>Smart Logistics administrators</h3>
+                <p className="muted">
+                  Review who can administer Smart Logistics for your
+                  organisation. Administrators confirm their sign-in with a
+                  code.
+                </p>
+              </div>
+              <Button asChild variant="outline">
+                <a href={onesaAdministration}>
+                  Manage administrators
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              </Button>
+            </div>
+          </Panel>
+        )}
       </div>
     </>
   );

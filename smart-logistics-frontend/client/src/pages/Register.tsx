@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useLocation, Link } from "wouter";
 import { hostedWorkspace, identityRegistration, rememberRegistration } from "@/lib/portal-account";
+import { EntryFooter } from "@/components/EntryFooter";
 
 export default function Register() {
   const { register } = useAuth();
@@ -44,25 +45,43 @@ export default function Register() {
   };
 
   if (hostedWorkspace) return (
-    <main className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <h1 className="text-2xl font-bold">Sign up</h1>
-          <CardDescription>
-            A Logistics administrator approves access to your workspace.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Button asChild className="w-full">
-            <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
-          </Button>
-          <Button asChild variant="outline" className="w-full">
-            <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
-          </Button>
-          <Button asChild variant="ghost" className="w-full"><Link href="/login">Back to sign in</Link></Button>
-        </CardContent>
-      </Card>
-    </main>
+    <div className="entry-page entry-page-plain">
+      <main className="entry-main">
+        <Card className="entry-card w-full">
+          <CardHeader className="space-y-2">
+            <img
+              src={`${import.meta.env.BASE_URL}favicon.png`}
+              width="44"
+              height="44"
+              alt=""
+              className="rounded-lg"
+            />
+            <h1 className="text-2xl font-semibold">Sign up for Smart Logistics</h1>
+            <CardDescription>
+              Sign-up uses your Onesa account. Live shipments and orders appear
+              once an administrator adds you to your team's workspace.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ol className="entry-steps">
+              <li>Create your Onesa account, or use the one you already have.</li>
+              <li>Tell your Smart Logistics administrator the email you used.</li>
+              <li>Sign in again once they add you. You can explore sample data while you wait.</li>
+            </ol>
+            <div className="space-y-3">
+              <Button asChild className="w-full">
+                <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
+              </Button>
+              <Button asChild variant="ghost" className="w-full"><Link href="/login">Back to sign in</Link></Button>
+            </div>
+          </CardContent>
+        </Card>
+      </main>
+      <EntryFooter />
+    </div>
   );
 
   return (
