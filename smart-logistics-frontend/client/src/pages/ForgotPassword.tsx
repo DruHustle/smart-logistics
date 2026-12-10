@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { OnesaLockup } from "@/components/OnesaLockup";
 import {
   Card,
   CardContent,
@@ -8,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BrainCircuit, Mail, ArrowLeft, CheckCircle } from "lucide-react";
+import { Mail, ArrowLeft, CheckCircle } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -99,10 +100,8 @@ export default function ForgotPassword() {
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
       <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
         <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 rounded bg-primary flex items-center justify-center ">
-              <BrainCircuit className="w-7 h-7 text-primary-foreground" />
-            </div>
+          <div className="entry-lockup">
+            <OnesaLockup size={28} />
           </div>
           <h1 className="text-2xl font-display font-bold tracking-wide">
             Forgot Password

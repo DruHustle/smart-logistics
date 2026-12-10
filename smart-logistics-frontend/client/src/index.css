@@ -717,7 +717,7 @@
   font-size: 10px;
   color: var(--muted-foreground);
 }
-.page-footer span:last-child {
+.page-footer > span:last-child {
   margin-left: auto;
 }
 .skip-link {
@@ -1059,7 +1059,7 @@
     font-size: 9px;
     gap: 10px;
   }
-  .page-footer span:nth-child(2) {
+  .page-footer > span:nth-child(2) {
     display: none;
   }
   .skip-link {
@@ -1576,10 +1576,30 @@ progress::-moz-progress-bar { background:var(--primary); border-radius:3px; }
   .preference-row.action-row > a, .preference-row.action-row > button { align-self: flex-start; }
 }
 .page-footer { font-size: 12px; flex-wrap: wrap; align-items: center; }
-.page-footer span:last-child { margin-left: 0; }
+.page-footer > span:last-child { margin-left: 0; }
 .page-footer-links { display: flex; gap: 6px 16px; margin-left: auto; }
 .page-footer-links a { min-height: 24px; display: inline-flex; align-items: center; }
 /* Warehouse stock: on narrow screens the toggle moves under the title
    instead of squeezing it into a thin column. */
 .stock-panel > .panel-header { flex-wrap: wrap; gap: 10px 16px; }
 .stock-panel > .panel-header > div { flex: 1 1 220px; min-width: 0; }
+
+/* ── Onesa lockup: [mark] onesa smart logistics ──────────────────────────
+   Brand standard 2026-12-11. Wordmark lowercase 800 with tight tracking;
+   product name lowercase, regular, ~43% size on the same baseline, in a soft
+   accent tint that passes AA on its background. */
+.onesa-lockup { --lockup-ink: var(--foreground); --lockup-tint: var(--primary); display: inline-flex; align-items: center; gap: .35em; max-width: 100%; min-width: 0; font-size: var(--lockup-size, 1.375rem); line-height: 1; white-space: nowrap; color: var(--lockup-ink); vertical-align: middle; }
+.dark .onesa-lockup { --lockup-tint: #a6e9f2; }
+.onesa-lockup.on-dark { --lockup-ink: #f4f8fc; --lockup-tint: #a6e9f2; }
+.onesa-lockup-mark { flex: none; width: 1em; height: 1em; border-radius: .22em; }
+.onesa-lockup-text { display: inline-flex; align-items: baseline; gap: .3em; min-width: 0; }
+.onesa-lockup-word { font-weight: 800; letter-spacing: -.03em; color: var(--lockup-ink); }
+.onesa-lockup-product { font-size: .43em; font-weight: 400; letter-spacing: .01em; color: var(--lockup-tint); min-width: 0; }
+@media (max-width: 359px) { .onesa-lockup-product { font-size: .4em; } }
+/* Placement */
+.brand { padding: 22px 16px 18px; }
+.brand .onesa-lockup { font-size: var(--lockup-size); }
+.entry-lockup { display: flex; justify-content: center; margin-bottom: 14px; }
+.entry-page-plain .entry-lockup { justify-content: flex-start; }
+.entry-page:not(.entry-page-plain) .entry-footer .onesa-lockup { --lockup-ink: #f4f8fc; --lockup-tint: #a6e9f2; }
+.page-footer .onesa-lockup { margin-right: 6px; }

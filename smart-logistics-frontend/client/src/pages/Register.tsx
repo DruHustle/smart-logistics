@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { OnesaLockup } from "@/components/OnesaLockup";
 import {
   Card,
   CardContent,
@@ -8,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BrainCircuit, Lock, Mail, User, Eye, EyeOff } from "lucide-react";
+import { Lock, Mail, User, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -49,13 +50,9 @@ export default function Register() {
       <main className="entry-main">
         <Card className="entry-card w-full">
           <CardHeader className="space-y-2">
-            <img
-              src={`${import.meta.env.BASE_URL}favicon.png`}
-              width="44"
-              height="44"
-              alt=""
-              className="rounded-lg"
-            />
+            <div className="entry-lockup">
+              <OnesaLockup size={28} />
+            </div>
             <h1 className="text-2xl font-semibold">Sign up for Smart Logistics</h1>
             <CardDescription>
               Sign-up uses your Onesa account. Live shipments and orders appear
@@ -88,10 +85,8 @@ export default function Register() {
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
       <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
         <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 rounded bg-primary flex items-center justify-center ">
-              <BrainCircuit className="w-7 h-7 text-primary-foreground" />
-            </div>
+          <div className="entry-lockup">
+            <OnesaLockup size={28} />
           </div>
           <h1 className="text-2xl font-display font-bold tracking-wide">
             Create an Account

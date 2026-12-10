@@ -1,4 +1,5 @@
 import { DEMO_ACCOUNTS, type DemoAccount } from "../../../shared/demo-accounts";
+import { OnesaLockup } from "@/components/OnesaLockup";
 import { useHashQuery } from "@/lib/hash-location";
 import { safeSessionStorage } from "@/lib/storage";
 import {
@@ -142,14 +143,8 @@ export default function Login() {
           </p>
         )}
         <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-3">
-            <img
-              src={`${import.meta.env.BASE_URL}favicon.png`}
-              width="48"
-              height="48"
-              alt=""
-              className="rounded-lg"
-            />
+          <div className="entry-lockup">
+            <OnesaLockup size={30} />
           </div>
           <h1 className="text-2xl font-semibold">Welcome to Smart Logistics</h1>
           <CardDescription className="text-muted-foreground">

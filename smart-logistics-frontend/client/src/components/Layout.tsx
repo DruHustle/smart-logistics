@@ -1,4 +1,5 @@
 import { Link, useLocation } from "wouter";
+import { OnesaLockup } from "./OnesaLockup";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -70,17 +71,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navigation = (
     <>
       <Link href="/" className="brand" onClick={closeForNavigation}>
-        <span className="brand-mark">
-          <img
-            src={`${import.meta.env.BASE_URL}favicon.png`}
-            width="36"
-            height="36"
-            alt=""
-          />
-        </span>
-        <span>
-          Smart Logistics<small>OPERATIONS PLATFORM</small>
-        </span>
+        <OnesaLockup size={22} tone="onDark" />
       </Link>
       <nav aria-label="Main navigation" className="main-nav">
         {["Workspace", "Supply chain", "Insights", "Infrastructure"].map(
@@ -312,7 +303,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           )}
         </main>
         <footer className="page-footer">
-          Smart Logistics{" "}
+          <OnesaLockup size={18} />
           <span>
             {mode === "demo" ? "Sample data" : "Supply chain & operations workspace"}
           </span>
