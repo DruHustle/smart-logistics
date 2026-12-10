@@ -29,7 +29,7 @@ export function OrderStages({
   return (
     <Panel
       title="Fulfilment stages"
-      description="Current recorded states. Stage positions do not imply unrecorded transitions or completion dates."
+      description="How many orders are at each stage right now."
     >
       <div
         className="fulfilment-stages"

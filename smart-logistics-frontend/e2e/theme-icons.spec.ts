@@ -19,7 +19,7 @@ test("theme icons offer explicit Light, Dark and Auto, persist Auto and follow d
   ).toHaveCount(0);
   await expect(auto).toBeChecked();
   expect(await auto.evaluate(el => getComputedStyle(el).color)).toBe(
-    "rgb(8, 125, 146)"
+    "rgb(7, 115, 135)"
   );
   await expect(page.locator("html")).toHaveClass("light");
   await page.emulateMedia({ colorScheme: "dark" });

@@ -134,7 +134,7 @@ export default function Dashboard() {
     <div className="graphical-overview">
       <PageHeader
         title="Operational overview"
-        description="A visual pulse of your supply chain"
+        description="What is moving, what is late and what needs you today"
         actions={
           <label className="field overview-period">
             <span className="sr-only">Overview period</span>
@@ -206,7 +206,7 @@ export default function Dashboard() {
           kind="shipments"
           label="Shipments in scope"
           value={ready ? items.length : "—"}
-          description="Matching selected creation dates"
+          description="Created in the selected dates"
           href={list()}
           visual={
             ready && activity.points.length > 1 && activity.createdTotal > 0 ? (
@@ -235,7 +235,7 @@ export default function Dashboard() {
           kind="active"
           label="Active shipments"
           value={ready ? active.length : "—"}
-          description="Excludes delivered and cancelled"
+          description="Not yet delivered or cancelled"
           href={list("active")}
           visual={
             ready ? (
@@ -271,7 +271,7 @@ export default function Dashboard() {
           description={
             orders.status === "forbidden"
               ? "Unavailable for your role"
-              : "Pending orders in the date scope"
+              : "Waiting to be processed"
           }
           href={
             orders.status === "ready"
@@ -292,7 +292,7 @@ export default function Dashboard() {
       <div className="overview-main">
         <Panel
           title="Shipment activity"
-          description={`Created shipments by UTC ${activity.bucket}`}
+          description={`Shipments created per ${activity.bucket} (UTC)`}
           className="overview-chart-panel"
           actions={
             <div className="segmented">
@@ -340,8 +340,8 @@ export default function Dashboard() {
             </Suspense>
           )}
           <p className="muted text-xs">
-            Creation cohort in the selected dates. Delivery series uses explicit
-            actual arrivals only.
+            Shipments created in the selected dates. Deliveries count only
+            shipments with a recorded arrival.
             {activity.missingCreation > 0
               ? ` ${activity.missingCreation} records have no creation timestamp and cannot be plotted.`
               : ""}
@@ -349,7 +349,7 @@ export default function Dashboard() {
         </Panel>
         <Panel
           title="Shipment locations"
-          description={`${located.length} of ${items.length} selected shipments have source coordinates`}
+          description={`${located.length} of ${items.length} shipments have a reported position`}
           className={`overview-map-panel ${mapExpanded ? "is-expanded" : ""}`}
           actions={
             <Button
@@ -408,7 +408,7 @@ export default function Dashboard() {
       <div className="overview-lower">
         <Panel
           title="Shipment status"
-          description="Same selected records as the summary cards"
+          description="Shipments in the selected dates by status"
         >
           {source ? (
             <SourceState
@@ -499,7 +499,7 @@ export default function Dashboard() {
             </Button>
           </form>
           <p className="muted text-xs mt-2">
-            Review your query before sending.
+            Search by tracking number, route or carrier.
           </p>
           <div className="overview-recent">
             <h3>Recent activity</h3>

@@ -123,7 +123,7 @@ export default function Orders() {
         <div className="list-summary">
           <span>
             {orders.status === "ready"
-              ? `${items.length} matching operational orders`
+              ? `${items.length} matching ${items.length === 1 ? "order" : "orders"}`
               : "Record count unavailable"}
           </span>
         </div>
@@ -142,7 +142,7 @@ export default function Orders() {
                   <tr>
                     <th>Order</th>
                     <th>Customer ID</th>
-                    <th>Source amount</th>
+                    <th>Amount</th>
                     <th>Created</th>
                     <th>Status</th>
                   </tr>

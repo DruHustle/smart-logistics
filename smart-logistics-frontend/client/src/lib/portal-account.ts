@@ -7,7 +7,15 @@ export const portalSignIn = "https://portal.onesa.eu/admin";
 export function identityRegistration(audience: "user" | "admin") {
   return "https://account.onesa.eu/register?audience=" + audience + "&product=logistics&platform=web";
 }
-export const portalSecurity = "https://portal.onesa.eu/account/security";
+// Name, password and two-step sign-in are managed in the Onesa account.
+export const portalSecurity = "https://account.onesa.eu/account";
+export const onesaAdministration = "https://account.onesa.eu/admin?product=logistics";
+export const onesaLinks = {
+  help: "https://onesa.eu/en/contact",
+  privacy: "https://onesa.eu/en/privacy",
+  impressum: "https://onesa.eu/en/impressum",
+  accessibility: "https://onesa.eu/en/accessibility",
+} as const;
 // Account recovery starts at the central managed sign-in screen.
 // /account/recovery is a protected POST action, not a public GET page.
 export const identityRecovery = "https://account.onesa.eu/login";

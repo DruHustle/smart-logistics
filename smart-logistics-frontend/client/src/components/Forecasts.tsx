@@ -203,7 +203,7 @@ export function Forecasts() {
             {latest.response.generatedAt} · Source snapshot{" "}
             {latest.response.sourceSnapshotAt}
           </p>
-          <div className="compact-table-wrap">
+          <div className="compact-table-wrap" tabIndex={0} role="region" aria-label="Forecast values">
             <table className="data-table">
               <thead>
                 <tr>

@@ -3,13 +3,6 @@ import { RecordPreview } from "@/components/Board";
 import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { awaitingWorkspace, useData } from "@/contexts/DataContext";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -32,7 +25,8 @@ import {
 } from "@/lib/workspace";
 import { useHashQuery } from "@/lib/hash-location";
 import { ExportActions } from "@/components/ExportActions";
-import { List, MapPin, Plus } from "lucide-react";
+import { List, MapPin, Plug } from "lucide-react";
+import { routes, permitted } from "@/lib/routes";
 const ShipmentMap = lazy(() =>
   import("@/components/Map").then(m => ({ default: m.MapView }))
 );
@@ -88,21 +82,14 @@ export default function Operations() {
                 onCreated={id => navigate("/supply-chain/shipments/" + id)}
               />
             )}
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus size={15} />
-                  Connect shipment source
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogTitle>Shipment integration required</DialogTitle>
-                <DialogDescription>
-                  An integration administrator can connect a carrier that sends
-                  signed tracking events to this workspace.
-                </DialogDescription>
-              </DialogContent>
-            </Dialog>
+            {permitted(routes.find(r => r.id === "integrations")!, user) && (
+              <Button asChild variant="outline">
+                <Link href="/infrastructure/integrations">
+                  <Plug size={15} aria-hidden="true" />
+                  Connect a carrier
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
@@ -447,10 +434,9 @@ export default function Operations() {
         />
       </div>
       <p className="muted text-xs">
-        Dates filter creation time. Observation times refer to the latest stored
-        logistics event, and do not timestamp every snapshot field. Events older
-        than 24 hours are marked stale. A successful read does not establish
-        real-time tracking.
+        Dates filter by when a shipment was created. “Observed” is the time of
+        the latest carrier update; updates older than 24 hours are marked
+        stale.
       </p>
     </>
   );

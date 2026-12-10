@@ -255,7 +255,7 @@ export function MapView({
           <div className="map-fallback geographic-map">
             <svg
               viewBox="0 0 720 360"
-              role="img"
+              role="group"
               aria-label={`Geographic longitude and latitude plot of ${valid.length} recorded positions. Use the record selector below.`}
             >
               <rect width="720" height="360" fill="var(--background)" />
@@ -339,9 +339,9 @@ export function MapView({
       )}
       <p className="muted spatial-note">
         {status !== "google" && view === "map"
-          ? "Keyless map · Provider unavailable or not configured. "
+          ? "Simplified map. "
           : ""}
-        Source positions only.
+        Shows the last position each carrier reported.
       </p>
       <details className="chart-values">
         <summary>Position evidence</summary>

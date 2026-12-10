@@ -183,7 +183,7 @@ export function ActivityChart({
               explicitly dated deliveries
             </p>
           )}
-          <div className="compact-table-wrap">
+          <div className="compact-table-wrap" tabIndex={0} role="region" aria-label="Chart values">
             <table className="data-table compact-table">
               <caption className="sr-only">All plotted values</caption>
               <thead>
@@ -239,7 +239,11 @@ export function StatusDonut({
               onClick={(data: any) => onSelect(data.status)}
             >
               {groups.map(g => (
-                <Cell key={g.status} fill={statusColor(g.status)} />
+                <Cell
+                  key={g.status}
+                  fill={statusColor(g.status)}
+                  aria-label={`${g.status}: ${g.count}`}
+                />
               ))}
             </Pie>
             <Tooltip
