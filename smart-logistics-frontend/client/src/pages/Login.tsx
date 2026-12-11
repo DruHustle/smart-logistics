@@ -58,6 +58,18 @@ export default function Login() {
 
   const linkRequested = onesaEnabled && onesaResult === "link";
   const showPublicPreview = hostedWorkspace && !onesaResult;
+  // The Sign in button speaks for itself on the hosted page; the status line
+  // only appears when there is something to add.
+  const signInStatus =
+    signInMode === "demo"
+      ? "Demo sign-in · Example data only"
+      : liveRequested
+        ? hostedWorkspace
+          ? "Sign in to view live data."
+          : "Sign in with your workspace account to view live data."
+        : hostedWorkspace
+          ? ""
+          : "Live access requires an approved workspace.";
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,24 +160,19 @@ export default function Login() {
           </div>
           <h1 className="text-2xl font-semibold">Keep every delivery on course</h1>
           <CardDescription className="text-muted-foreground">
-            From dispatch to delivery: every shipment, order and exception in
-            one workspace.
+            Shipments, orders and exceptions in one view.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <p
             role="status"
-            className="text-sm text-center text-muted-foreground"
+            className={
+              signInStatus
+                ? "text-sm text-center text-muted-foreground"
+                : "sr-only"
+            }
           >
-            {signInMode === "demo"
-              ? "Demo sign-in · Example data only"
-              : liveRequested
-                ? hostedWorkspace
-                  ? "Sign in to view live data."
-                  : "Sign in with your workspace account to view live data."
-                : hostedWorkspace
-                  ? "Sign in with your Onesa account."
-                  : "Live access requires an approved workspace."}
+            {signInStatus}
           </p>
           {signInMode === "demo" && (
             <Button
@@ -377,13 +384,14 @@ export default function Login() {
             </div>
           </details>}
 
-          <div className="mt-6 text-center text-xs text-muted-foreground">
+          <details className="entry-help">
+            <summary>How sign-in works</summary>
             <p>
               One Onesa account signs you in to every Onesa product. New
               accounts see live data once an administrator adds them to a
               workspace.
             </p>
-          </div>
+          </details>
         </CardContent>
       </Card>
       {showPublicPreview && (

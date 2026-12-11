@@ -16,42 +16,42 @@ const features = [
     area: "operational overview",
     route: "#/",
     icon: LayoutDashboard,
-    description: "See open shipments, pending orders and delivery exceptions together.",
+    description: "Shipments, orders and exceptions together.",
   },
   {
     label: "Eyes on every load",
     area: "shipment tracking",
     route: trackingRoute,
     icon: Truck,
-    description: "Follow dispatches, delivery progress and exceptions.",
+    description: "Dispatches, progress and exceptions.",
   },
   {
     label: "Orders that keep flowing",
     area: "order management",
     route: "#/supply-chain/orders",
     icon: ShoppingBag,
-    description: "Track fulfilment, manage purchase orders and record inventory receipts.",
+    description: "Fulfilment, purchase orders and receipts.",
   },
   {
     label: "Patterns worth acting on",
     area: "logistics analytics",
     route: "#/insights/analytics",
     icon: BarChart3,
-    description: "Compare shipment activity by status and transport mode.",
+    description: "Activity by status and transport mode.",
   },
   {
     label: "Exceptions, resolved on record",
     area: "exception review",
     route: "#/insights/recommendations",
     icon: ClipboardCheck,
-    description: "Assign follow-up on delivery problems and record how they were resolved.",
+    description: "Assign, resolve and record follow-up.",
   },
   {
     label: "Answers when you need them",
     area: "logistics assistant",
     route: "#/insights/assistant",
     icon: MessageSquare,
-    description: "Ask questions about the shipments and orders you can see.",
+    description: "Ask about the shipments you can see.",
   },
 ];
 
@@ -78,17 +78,25 @@ export default function PublicPreview({
     <section aria-labelledby="logistics-preview" className="entry-preview glass-panel relative z-10 rounded-xl border">
       <div className="space-y-1">
         <h2 id="logistics-preview" className="text-lg font-semibold">
-          Made for the people who keep freight moving
+          Made for freight teams
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Dispatchers, fleet desks and supply chain teams: see what is moving,
-          what is late and what needs you next.
-        </p>
       </div>
+      <figure className="entry-shot">
+        <img
+          src={`${import.meta.env.BASE_URL}images/preview-overview.webp`}
+          width={1120}
+          height={700}
+          loading="lazy"
+          decoding="async"
+          alt="The Onesa Logistics overview with sample data: shipment counts, shipments needing attention, pending orders, an activity chart and a map of reported positions."
+        />
+      </figure>
       <ul className="entry-features">
         {features.map(({ icon: Icon, ...feature }) => (
           <li key={feature.route}>
-            <Icon size={18} aria-hidden="true" />
+            <span className="entry-feature-icon" aria-hidden="true">
+              <Icon size={20} />
+            </span>
             <div>
               <h3>{feature.label}</h3>
               <p>{feature.description}</p>
@@ -108,8 +116,7 @@ export default function PublicPreview({
         <summary>Explore with sample data</summary>
         <div className="mt-3 space-y-3">
           <p className="text-sm text-muted-foreground">
-            Filter the sample shipments. Your choice carries over to shipment
-            tracking after sign-in.
+            Pick a status. It carries over after sign-in.
           </p>
           <label className="flex flex-wrap items-center gap-2 text-sm" htmlFor="preview-status">
             Shipment status

@@ -54,10 +54,7 @@ export default function Register() {
               <OnesaLockup size={28} />
             </div>
             <h1 className="text-2xl font-semibold">Get on board with Onesa Logistics</h1>
-            <CardDescription>
-              Sign-up uses your Onesa account. Live shipments and orders appear
-              once an administrator adds you to your team's workspace.
-            </CardDescription>
+            <CardDescription>Three steps to your team's workspace.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <ol className="entry-steps">

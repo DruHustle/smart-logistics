@@ -161,7 +161,7 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
   await page.goto(hosted);
   // Sign-in is the first and only primary action; the preview follows it.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keep every delivery on course");
-  await expect(page.getByRole("heading", { level: 2, name: "Made for the people who keep freight moving" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Made for freight teams" })).toBeVisible();
   const signIn = page.getByRole("button", { name: "Sign in", exact: true });
   await expect(signIn).toBeInViewport();
   for (const name of ["Help", "Privacy", "Impressum", "Accessibility"])
