@@ -159,7 +159,7 @@ export function EmptyState({
 }
 export function SourceState<T>({
   source,
-  empty = "No records in this source",
+  empty = "No records yet",
 }: {
   source: Source<T>;
   empty?: string;
@@ -169,7 +169,7 @@ export function SourceState<T>({
     return (
       <div className="empty-state" role="status">
         <RefreshCw className="animate-spin" />
-        <p>Loading authorized records…</p>
+        <p>Loading records…</p>
       </div>
     );
   if (source.status === "forbidden")
@@ -180,7 +180,7 @@ export function SourceState<T>({
         }
         description={
           source.error ??
-          "Your role cannot read this source. Ask your administrator for access."
+          "Your role can't view these records. Ask your administrator for access."
         }
       />
     );
@@ -188,11 +188,11 @@ export function SourceState<T>({
     return (
       <div role="alert">
         <EmptyState
-          title="Source unavailable"
-          description={source.error ?? "No records could be read."}
+          title="Couldn't load records"
+          description={source.error ?? "We couldn't load these records."}
           action={
             <Button variant="outline" onClick={refresh}>
-              Retry read
+              Try again
             </Button>
           }
         />
@@ -202,7 +202,7 @@ export function SourceState<T>({
     return (
       <EmptyState
         title={empty}
-        description="Nothing is recorded here yet. Live views never mix in sample data."
+        description="Nothing is recorded here yet. Live data never includes sample records."
       />
     );
   return null;
@@ -225,12 +225,12 @@ export function SourceNote({
       <Database size={14} aria-hidden="true" />
       <span>
         {mode === "demo"
-          ? `Demo dataset · As of ${formatTime(DEMO_AS_OF)}`
-          : "Live · Workspace records"}
+          ? `Sample data · As of ${formatTime(DEMO_AS_OF)}`
+          : "Live data"}
         {count !== undefined &&
-          ` · ${count} ${count === 1 ? "record" : "records"} in scope${total !== undefined ? ` of ${total}` : ""}`}
+          ` · ${total !== undefined ? `${count} of ${total}` : count} ${(total ?? count) === 1 ? "record" : "records"}`}
         {mode === "live" &&
-          ` · Complete matching selection · Last read: ${formatTime(lastShipmentReadAt)}`}
+          ` · Updated ${lastShipmentReadAt ? formatTime(lastShipmentReadAt) : "just now"}`}
       </span>
       {demoIdentity && (
         <Button
@@ -249,7 +249,7 @@ export function SourceNote({
         variant="ghost"
         size="sm"
         onClick={refresh}
-        aria-label="Refresh workspace records"
+        aria-label="Refresh records"
       >
         <RefreshCw size={14} /> Refresh
       </Button>

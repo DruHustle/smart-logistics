@@ -96,7 +96,7 @@ test("board layouts preserve the established theme tokens, dark backgrounds and 
 }) => {
   await loginDemo(page);
   for (const [theme, primary, background, sidebar] of [
-    ["light", "#087d92", "rgb(243, 246, 250)", "rgb(17, 35, 56)"],
+    ["light", "#077387", "rgb(243, 246, 250)", "rgb(17, 35, 56)"],
     ["dark", "#5ed3e4", "rgb(13, 23, 37)", "rgb(16, 28, 44)"],
   ]) {
     await page

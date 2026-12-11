@@ -19,7 +19,7 @@ test("live requests use the session origin, bounded queries and cookie credentia
   });
   await page.goto("/#/operations");
   await expect(
-    page.getByText("Live · Workspace records", {
+    page.getByText("Live data", {
       exact: false,
     })
   ).toBeVisible();
@@ -46,7 +46,7 @@ for (const status of [403, 503])
     await page.goto("/#/operations");
     await expect(
       page.getByRole("heading", {
-        name: status === 403 ? "Access denied" : "Source unavailable",
+        name: status === 403 ? "Access denied" : "Couldn't load records",
         exact: true,
       })
     ).toBeVisible();
@@ -55,7 +55,7 @@ for (const status of [403, 503])
       await page.route("**/api/operations/shipments?**", r =>
         r.fulfill({ json: { items: [liveShipment], total: 1 } })
       );
-      await page.getByRole("button", { name: "Retry read" }).click();
+      await page.getByRole("button", { name: "Try again" }).click();
       await expect(
         page
           .getByRole("link", { name: "LIVE-TRACK-77", exact: true })
@@ -69,7 +69,7 @@ test("empty live source preserves zero and differs from no matching results", as
   await liveSession(page, "admin", 200, []);
   await page.goto("/#/operations");
   await expect(
-    page.getByRole("heading", { name: "No records in this source" })
+    page.getByRole("heading", { name: "No records yet" })
   ).toBeVisible();
   await expect(page.getByText("0 matching · 0 need attention")).toBeVisible();
   await expect(page.getByText("SHP-8829", { exact: true })).toBeHidden();
@@ -91,7 +91,7 @@ test("slow live sources start loading and obsolete reads cannot replace Demo dat
   });
   await page.goto("/#/operations");
   await started;
-  await expect(page.getByText("Loading authorized records…")).toBeVisible();
+  await expect(page.getByText("Loading records…")).toBeVisible();
   await expect(page.getByText("SHP-8829", { exact: true })).toBeHidden();
   await page.getByLabel("Data mode", { exact: true }).selectOption("demo");
   await expect(page.getByText("12 matching · 2 need attention")).toBeVisible();
@@ -99,7 +99,7 @@ test("slow live sources start loading and obsolete reads cannot replace Demo dat
   await expect(page.getByText("LIVE-TRACK-77", { exact: true })).toBeHidden();
   await navigate(page, "Assistant");
   await expect(
-    page.getByText("Demo dataset · As of", { exact: false })
+    page.getByText("Sample data · As of", { exact: false })
   ).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Data mode", { exact: true })).toHaveValue(
@@ -188,7 +188,7 @@ test("client report export requires the backend report permission check", async 
   await page.goto("/#/operations");
   await page.getByRole("button", { name: "CSV · filtered" }).click();
   await expect(
-    page.getByText("You do not have permission to read this source.")
+    page.getByText("Your role can't view these records.")
   ).toBeVisible();
 });
 for (const role of ["engineer", "user"])

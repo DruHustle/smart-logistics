@@ -329,7 +329,7 @@ export function IntegrationOverview() {
         description="Most recent stored observation for each shipment in the selected scope"
       >
         {recent.length ? (
-          <div className="compact-table-wrap">
+          <div className="compact-table-wrap" tabIndex={0} role="region" aria-label="Latest received observations">
             <table className="data-table compact-table">
               <thead>
                 <tr>

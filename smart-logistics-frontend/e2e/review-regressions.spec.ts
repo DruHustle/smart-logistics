@@ -31,7 +31,7 @@ test("order filters are sent to the source before loading the complete matching 
     )
     .toBe(true);
   await expect(
-    page.getByText("1 matching operational orders", { exact: true })
+    page.getByText("1 matching order", { exact: true })
   ).toBeVisible();
 });
 
@@ -275,6 +275,6 @@ test("moving between shipment and order filters with the same query reloads the 
     )
     .toBe(true);
   await expect(
-    page.getByText("1 matching operational orders", { exact: true })
+    page.getByText("1 matching order", { exact: true })
   ).toBeVisible();
 });

@@ -226,7 +226,7 @@ function Session() {
                 {m.answer.records && m.answer.records.length > 1 ? (
                   <>
                     <p>Comparison from the records you can access.</p>
-                    <div className="compact-table-wrap assistant-comparison">
+                    <div className="compact-table-wrap assistant-comparison" tabIndex={0} role="region" aria-label="Record comparison">
                       <table className="data-table compact-table">
                         <thead>
                           <tr>

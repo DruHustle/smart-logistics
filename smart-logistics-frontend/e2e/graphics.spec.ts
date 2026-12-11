@@ -185,7 +185,7 @@ test("historical replay selects explicit event locations and pauses without inve
     .getByRole("button", { name: "Show event location", exact: true })
     .click();
   await expect(
-    page.getByRole("img", { name: /Geographic longitude/ })
+    page.getByRole("group", { name: /Geographic longitude/ })
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Next observation", exact: true })

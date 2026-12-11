@@ -31,7 +31,7 @@ export function NotificationDeliveryPreferences() {
   if (mode === "demo")
     return (
       <p className="muted text-xs">
-        Email preferences use your live workspace. Demo mode sends no emails.
+        Email updates use your live workspace. Sample data sends no emails.
       </p>
     );
   return (
@@ -40,8 +40,8 @@ export function NotificationDeliveryPreferences() {
         <label htmlFor="review-emails">Review activity emails</label>
         <p className="muted">
           {value?.deliveryAvailable
-            ? "Opt in to future review activity emails for this workspace. Provider acceptance does not confirm inbox delivery."
-            : "Server email delivery is not enabled and configured. In-app notices remain available."}
+            ? "Email me when exception reviews in this workspace are assigned, updated or resolved."
+            : "Email updates are not switched on for this workspace yet. You still see review activity under Notifications."}
         </p>
         {error && <p role="alert">{error}</p>}
       </div>

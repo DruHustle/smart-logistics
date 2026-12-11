@@ -74,7 +74,7 @@ describe("real-user readiness", () => {
     const failure = await readSource("/api/operations/shipments", new AbortController().signal).catch(e => e);
     expect(failure).toBeInstanceOf(ReadError);
     expect(failure.code).toBe("WORKSPACE_REQUIRED");
-    expect(failure.message).toBe("Ask your workspace administrator to provision access.");
+    expect(failure.message).toBe("An administrator needs to add you to a workspace.");
   });
 
   it("explains pending workspace access and offers sample data or a re-check", () => {
@@ -104,7 +104,7 @@ describe("real-user readiness", () => {
           items: [],
           total: 0,
           code: "WORKSPACE_REQUIRED",
-          error: "Ask your workspace administrator to provision access.",
+          error: "An administrator needs to add you to a workspace.",
         }}
       />
     );
@@ -112,6 +112,6 @@ describe("real-user readiness", () => {
     rerender(<SourceState source={{ status: "forbidden", items: [], total: 0 }} />);
     expect(screen.getByRole("heading", { name: "Access denied" })).toBeTruthy();
     rerender(<SourceState source={{ status: "ready", items: [], total: 0 }} empty="No shipments yet" />);
-    expect(screen.getByText("Nothing is recorded here yet. Live views never mix in sample data.")).toBeTruthy();
+    expect(screen.getByText("Nothing is recorded here yet. Live data never includes sample records.")).toBeTruthy();
   });
 });

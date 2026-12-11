@@ -66,7 +66,7 @@ test("filters, summaries, map markers, pagination and exports share their visibl
     page.getByText("Latitude 31.23 · Longitude 121.47")
   ).toBeVisible();
   await expect(
-    page.getByRole("img", { name: /Geographic longitude/ })
+    page.getByRole("group", { name: /Geographic longitude/ })
   ).toBeVisible();
   const promise = page.waitForEvent("download");
   await page.getByRole("button", { name: "CSV · filtered" }).click();
@@ -267,11 +267,13 @@ test("creation prerequisite, blocked print and no-match states have useful behav
 }) => {
   await loginDemo(page);
   await navigate(page, "Shipments");
-  await page.getByRole("button", { name: "Connect shipment source" }).click();
+  // Connecting a carrier leads somewhere useful instead of a dead-end dialog.
+  await page.getByRole("link", { name: "Connect a carrier" }).click();
   await expect(
-    page.getByRole("heading", { name: "Shipment integration required" })
+    page.getByRole("heading", { level: 1, name: "Integrations" })
   ).toBeVisible();
-  await page.keyboard.press("Escape");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Shipments" })).toBeVisible();
   await page.evaluate(() => {
     window.open = () => null;
   });

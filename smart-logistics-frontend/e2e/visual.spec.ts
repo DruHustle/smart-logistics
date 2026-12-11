@@ -44,12 +44,12 @@ for (const state of ["populated", "empty", "loading", "error"] as const)
               .getByRole("link", { name: "LIVE-TRACK-77", exact: true })
               .filter({ visible: true })
           : state === "loading"
-            ? page.getByText("Loading authorized records…")
+            ? page.getByText("Loading records…")
             : page.getByRole("heading", {
                 name:
                   state === "empty"
-                    ? "No records in this source"
-                    : "Source unavailable",
+                    ? "No records yet"
+                    : "Couldn't load records",
                 exact: true,
               });
       await expect(expected).toBeVisible();

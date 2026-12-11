@@ -379,8 +379,8 @@ export default function Profile() {
         <Card className="glass border-red-500/20">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <LogOut className="w-5 h-5 text-red-400" />
-              <CardTitle className="text-red-400">Session</CardTitle>
+              <LogOut className="w-5 h-5 text-muted-foreground" />
+              <CardTitle>Session</CardTitle>
             </div>
             <CardDescription>Manage your current session.</CardDescription>
           </CardHeader>

@@ -116,13 +116,15 @@ export function Purchasing() {
   }, [mode, offset]);
   if (mode !== "live")
     return (
-      <details className="source-details">
-        <summary>Purchasing</summary>
-        <p>
-          Purchase orders and inventory receipts use your live workspace. Demo
-          mode does not submit orders or change stock.
+      <Panel
+        title="Purchase orders"
+        description="Raise supplier orders and record goods received into stock"
+      >
+        <p className="muted text-sm">
+          Purchase orders and stock receipts use your live workspace. Sample
+          data never submits orders or changes stock.
         </p>
-      </details>
+      </Panel>
     );
   const open = async (order: Purchase) => {
     setBusy(true);
@@ -215,8 +217,8 @@ export function Purchasing() {
       description="Supplier orders and recorded warehouse receipts"
     >
       <p className="muted text-xs mb-3">
-        Purchasing records are separate from the incoming operational orders
-        above. Browse 50 records per page.
+        Purchase orders to your suppliers are kept separate from the customer
+        orders above. 50 per page.
       </p>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}

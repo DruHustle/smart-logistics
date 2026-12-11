@@ -40,7 +40,9 @@
   --card: #fff;
   --muted: #eaf0f6;
   --muted-foreground: #51657b;
-  --primary: #087d92;
+  /* #087d92 measured 4.21:1 on its own 10% tint and 4.44:1 on the page
+     background; #077387 keeps the hue and passes AA on both. */
+  --primary: #077387;
   --primary-foreground: #fff;
   --border: #d7e1eb;
   --destructive: #b33243;
@@ -1455,3 +1457,25 @@ progress::-moz-progress-bar { background:var(--primary); border-radius:3px; }
   .drawer .nav-group { margin-bottom:6px; }
   .drawer .nav-link { margin-block:0; }
 }
+
+/* ── Accessibility fixes 2026-12 ─────────────────────────────────────────
+   AA contrast for the brand teal on tints, a readable minimum type size and
+   24 px+ targets (WCAG 2.2). */
+.status-badge { font-size: 12px; line-height: 1.4; padding: 3px 8px; font-weight: 600; }
+.source-note { font-size: 12px; }
+.source-note button { height: 30px; font-size: 12px; }
+.header-select select { font-size: 13px; }
+.nav-link { font-size: 13px; }
+.metric-label { font-size: 12px; }
+.records-layout .freshness { font-size: 11px; }
+.compact-table { font-size: 12px; }
+.compact-table th { font-size: 11px; }
+.compact-table td .record-link { font-size: 12px; }
+.source-details summary, .integration-card summary { font-size: 13px; font-weight: 600; }
+.record-preview-button { font-size: 12px; min-height: 24px; padding: 2px 0; }
+.data-table .record-link { display: inline-block; min-height: 24px; line-height: 24px; }
+/* Scroll containers that hold tables must be reachable by keyboard. */
+.compact-table-wrap:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Switch "off" tracks meet the 3:1 non-text contrast minimum (WCAG 1.4.11). */
+:root, .light { --switch-off: #7d8fa5; }
+.dark { --switch-off: #6b7f96; }

@@ -59,11 +59,11 @@ export async function readSource(path: string, signal: AbortSignal) {
         ? "Your session expired. Sign in again to continue."
         : res.status === 403
           ? failure.code === WORKSPACE_REQUIRED
-            ? "Ask your workspace administrator to provision access."
-            : "You do not have permission to read this source."
+            ? "An administrator needs to add you to a workspace."
+            : "Your role can't view these records."
           : res.status === 404
             ? "Record not found."
-            : "The source is unavailable. Retry the read.",
+            : "We couldn't load these records. Try again in a moment.",
       typeof failure.code === "string" ? failure.code : undefined
     );
   }

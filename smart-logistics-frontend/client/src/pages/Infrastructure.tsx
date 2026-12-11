@@ -215,7 +215,7 @@ function HealthWorkspace() {
                   Checking process liveness and dependency readiness…
                 </p>
               ) : (
-                <div className="compact-table-wrap">
+                <div className="compact-table-wrap" tabIndex={0} role="region" aria-label="Service checks">
                   <table className="data-table compact-table">
                     <thead>
                       <tr>

@@ -169,7 +169,7 @@ test("demo Live selection requests real authentication, preserves the route and 
   await isolate(page);
   await loginDemo(page);
   await expect(page.locator('.source-note[data-mode="demo"]')).toContainText(
-    "12 records in scope of 12"
+    "12 of 12 records"
   );
   let reads = 0,
     logins = 0;
@@ -247,10 +247,10 @@ test("demo Live selection requests real authentication, preserves the route and 
       .filter({ visible: true })
   ).toBeVisible();
   await expect(page.locator('.source-note[data-mode="live"]')).toContainText(
-    "Live · Workspace records"
+    "Live data"
   );
   await expect(
-    page.getByText("Demo dataset · As of", { exact: false })
+    page.getByText("Sample data · As of", { exact: false })
   ).toHaveCount(0);
   await expect(page.locator(".demo-note")).toHaveCount(0);
   expect(logins).toBe(1);
@@ -294,7 +294,7 @@ test("a real account switches from Demo to Live without demo dates or counts whi
   await expect(page.locator('.source-note[data-mode="live"]')).toBeVisible();
   await page.getByLabel("Data mode", { exact: true }).selectOption("demo");
   await expect(page.locator(".demo-note")).toContainText(
-    "12 records in scope of 12"
+    "12 of 12 records"
   );
   let release: () => void = () => {};
   const gate = new Promise<void>(resolve => (release = resolve));
@@ -307,7 +307,7 @@ test("a real account switches from Demo to Live without demo dates or counts whi
   await page.getByLabel("Data mode", { exact: true }).selectOption("live");
   await expect(page.locator('.source-note[data-mode="live"]')).toBeVisible();
   await expect(
-    page.getByText("Demo dataset · As of", { exact: false })
+    page.getByText("Sample data · As of", { exact: false })
   ).toHaveCount(0);
   await expect(page.locator(".source-note")).not.toContainText("12 records");
   await expect(
@@ -340,14 +340,14 @@ test("Live selection keeps demo evidence off when membership has not been provis
   );
   await expect(
     page
-      .getByText("Ask your workspace administrator to provision access.", {
+      .getByText("An administrator needs to add you to a workspace.", {
         exact: false,
       })
       .first()
   ).toBeVisible();
   await expect(page.locator(".demo-note")).toHaveCount(0);
   await expect(
-    page.getByText("Demo dataset · As of", { exact: false })
+    page.getByText("Sample data · As of", { exact: false })
   ).toHaveCount(0);
   await expect(
     page.locator(".overview-kpis .metric").first().locator("strong")

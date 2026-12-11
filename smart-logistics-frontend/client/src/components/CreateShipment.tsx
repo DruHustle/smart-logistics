@@ -94,7 +94,7 @@ export function CreateShipment({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline">
+        <Button>
           <PackagePlus size={15} aria-hidden="true" />
           Create shipment
         </Button>
