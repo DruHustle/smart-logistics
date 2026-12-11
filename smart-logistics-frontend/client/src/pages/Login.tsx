@@ -146,7 +146,7 @@ export default function Login() {
           <div className="entry-lockup">
             <OnesaLockup size={30} />
           </div>
-          <h1 className="text-2xl font-semibold">Welcome to Smart Logistics</h1>
+          <h1 className="text-2xl font-semibold">Welcome to Onesa Logistics</h1>
           <CardDescription className="text-muted-foreground">
             Track shipments, act on delivery exceptions and manage orders in
             one workspace.
@@ -318,7 +318,7 @@ export default function Login() {
 
           <div className="text-center text-sm">
             <span className="text-muted-foreground">
-              New to Smart Logistics?{" "}
+              New to Onesa Logistics?{" "}
             </span>
             <button
               disabled={isLoading || (hostedWorkspace && onesaEnabled === null)}

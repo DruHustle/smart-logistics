@@ -1,4 +1,4 @@
-# Smart Logistics current documentation
+# Onesa Logistics current documentation
 
 This formerly published design is retired. The authoritative current capability, architecture, API and deployment inventory is maintained in the backend repository:
 

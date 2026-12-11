@@ -50,12 +50,12 @@ export function renderEmail(title: string, body: string, options: { resetUrl?: s
     } catch { /* Malformed links remain escaped text, never actions. */ }
   } else if (!reset && origin) action = origin + "/#/insights/recommendations";
   const copy = action && reset ? body.split("\n").filter(line => line.trim() !== options.resetUrl).join("\n") : body;
-  return fill({ LANG: "en", TITLE: escapeHtml(title), PREHEADER: reset ? "A secure link to choose a new Smart Logistics password." : escapeHtml(title),
-    BRAND: "smart logistics", MONOGRAM: "SL", ACCENT: "#087d92", SOFT: "#eaf0f6", LABEL: reset ? "ACCOUNT SECURITY" : "WORKSPACE UPDATE",
+  return fill({ LANG: "en", TITLE: escapeHtml(title), PREHEADER: reset ? "A secure link to choose a new Onesa Logistics password." : escapeHtml(title),
+    BRAND: "logistics", MONOGRAM: "SL", ACCENT: "#087d92", SOFT: "#eaf0f6", LABEL: reset ? "ACCOUNT SECURITY" : "WORKSPACE UPDATE",
     HEADING: reset ? "Reset your password" : escapeHtml(title), CONTENT: paragraphs(copy),
-    ACTION: button(action, reset ? "Reset password" : "Open Smart Logistics", "#087d92"),
+    ACTION: button(action, reset ? "Reset password" : "Open Onesa Logistics", "#087d92"),
     FALLBACK: action && reset ? `<p class="muted" style="font-size:12px;line-height:20px;margin:24px 0 0;">If the button does not open, copy this link into your browser:</p><p style="font-size:11px;line-height:18px;margin:8px 0 0;word-break:break-all;"><a class="url" href="${escapeHtml(action)}" style="color:#087d92;">${escapeHtml(action)}</a></p>` : "",
-    NOTE: reset ? "Keep this link private. Smart Logistics will never ask you to share your password or recovery link." : "Open your workspace to review the latest records and activity. A notification does not confirm shipment delivery.",
+    NOTE: reset ? "Keep this link private. Onesa Logistics will never ask you to share your password or recovery link." : "Open your workspace to review the latest records and activity. A notification does not confirm shipment delivery.",
     FOOTER: "Automated message from your logistics workspace.",
   });
 }

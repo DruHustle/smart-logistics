@@ -44,8 +44,8 @@ export async function dispatchOperationalNotifications() {
       }
       await sendOperationalEmail(
         evidence.email,
-        `Smart Logistics review: ${evidence.tracking_number}`,
-        `Review activity for ${evidence.tracking_number}: ${evidence.action}.\nSign in to Smart Logistics to review the current shipment and audit history. This notice does not confirm carrier delivery.`,
+        `Onesa Logistics review: ${evidence.tracking_number}`,
+        `Review activity for ${evidence.tracking_number}: ${evidence.action}.\nSign in to Onesa Logistics to review the current shipment and audit history. This notice does not confirm carrier delivery.`,
         row.id,
         new Date(new Date(row.created_at).getTime() + 72 * 3600000),
       );

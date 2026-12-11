@@ -354,7 +354,7 @@ export function WorkspacePending({
           Your workspace access is pending
         </Heading>
         <p>
-          Your Smart Logistics account is ready. An administrator needs to add
+          Your Onesa Logistics account is ready. An administrator needs to add
           you to your team's workspace before live shipments and orders appear
           here.
         </p>

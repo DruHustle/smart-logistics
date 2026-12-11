@@ -47,7 +47,7 @@ export class DocumentationService {
           {
             id: 'overview',
             title: 'Project Overview',
-            description: 'Introduction to Smart Logistics platform',
+            description: 'Introduction to Onesa Logistics platform',
             category: 'getting-started',
             path: '/docs/overview',
             order: 1,

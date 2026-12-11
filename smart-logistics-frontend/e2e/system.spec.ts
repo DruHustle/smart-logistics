@@ -338,7 +338,7 @@ test("profile update, password validation, logout cleanup and 404 recovery still
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(
-    page.getByRole("heading", { name: "Welcome to Smart Logistics" })
+    page.getByRole("heading", { name: "Welcome to Onesa Logistics" })
   ).toBeVisible();
   expect(
     await page.evaluate(() => localStorage.getItem("imsop_session"))

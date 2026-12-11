@@ -65,7 +65,7 @@ jobs:
             adb shell pidof eu.onesa.logistics
             adb shell uiautomator dump /sdcard/operator-window.xml
             adb shell cat /sdcard/operator-window.xml | grep -Ei '(text|content-desc)="Sign in"'
-            adb shell cat /sdcard/operator-window.xml | grep -i 'Explore Smart Logistics'
+            adb shell cat /sdcard/operator-window.xml | grep -i 'Explore Onesa Logistics'
   ios:
     runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_MAC_RUNNER || '"macos-26"') }}
     timeout-minutes: 75

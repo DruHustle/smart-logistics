@@ -109,9 +109,9 @@ export default function Settings() {
           <Panel title="Administration">
             <div className="preference-row action-row">
               <div>
-                <h3>Smart Logistics administrators</h3>
+                <h3>Onesa Logistics administrators</h3>
                 <p className="muted">
-                  Review who can administer Smart Logistics for your
+                  Review who can administer Onesa Logistics for your
                   organisation. Administrators confirm their sign-in with a
                   code.
                 </p>

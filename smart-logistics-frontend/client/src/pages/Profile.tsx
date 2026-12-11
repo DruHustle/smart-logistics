@@ -133,7 +133,7 @@ export default function Profile() {
       <PageHeader
         eyebrow="Account"
         title="Profile"
-        description="Your name, sign-in and session for Smart Logistics."
+        description="Your name, sign-in and session for Onesa Logistics."
       />
 
       <div className="grid gap-6">

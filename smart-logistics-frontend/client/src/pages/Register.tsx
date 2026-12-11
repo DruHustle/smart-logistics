@@ -53,7 +53,7 @@ export default function Register() {
             <div className="entry-lockup">
               <OnesaLockup size={28} />
             </div>
-            <h1 className="text-2xl font-semibold">Sign up for Smart Logistics</h1>
+            <h1 className="text-2xl font-semibold">Sign up for Onesa Logistics</h1>
             <CardDescription>
               Sign-up uses your Onesa account. Live shipments and orders appear
               once an administrator adds you to your team's workspace.
@@ -62,7 +62,7 @@ export default function Register() {
           <CardContent className="space-y-4">
             <ol className="entry-steps">
               <li>Create your Onesa account, or use the one you already have.</li>
-              <li>Tell your Smart Logistics administrator the email you used.</li>
+              <li>Tell your Onesa Logistics administrator the email you used.</li>
               <li>Sign in again once they add you. You can explore sample data while you wait.</li>
             </ol>
             <div className="space-y-3">
@@ -191,8 +191,8 @@ export default function Register() {
           </div>
 
           <div className="mt-6 text-center text-xs text-muted-foreground">
-            <p>Protected by Smart Logistics Identity Service</p>
-            <p>Smart Logistics</p>
+            <p>Protected by Onesa Logistics Identity Service</p>
+            <p>Onesa Logistics</p>
           </div>
         </CardContent>
       </Card>

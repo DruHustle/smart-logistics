@@ -28,6 +28,6 @@ test("an explicitly configured loopback development origin keeps a usable recove
 test("emails carry the Onesa lockup: mark, lowercase onesa and a small inline product name", () => {
   const html = renderEmail("Update", "Body", { webUrl: "https://logistics.onesa.eu" });
   assert.match(html, /<img src="cid:onesa-company-logo"[^>]*alt=""/);
-  assert.match(html, /font-weight:800;letter-spacing:-\.03em;[^"]*">onesa<\/span><span class="brand-tint"[^>]*>smart logistics<\/span>/);
+  assert.match(html, /font-weight:800;letter-spacing:-\.03em;[^"]*">onesa<\/span><span class="brand-tint"[^>]*>logistics<\/span>/);
   assert.doesNotMatch(html, />ONESA</);
 });

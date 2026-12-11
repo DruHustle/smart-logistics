@@ -8,7 +8,7 @@ import {
   LogOut,
   Settings,
   UserRound,
-  Truck,
+  Route,
   BarChart3,
   Boxes,
 } from "lucide-react";
@@ -61,7 +61,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     setOpen(false);
     if (current?.group)
       setCollapsed(prior => ({ ...prior, [current.group]: false }));
-    document.title = `${current?.label ?? "Page"} | Smart Logistics`;
+    document.title = `${current?.label ?? "Page"} | Onesa Logistics`;
     const timer = setTimeout(() => {
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
@@ -99,7 +99,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     >
                       <span>
                         {group === "Supply chain" ? (
-                          <Truck size={15} />
+                          <Route size={15} />
                         ) : group === "Insights" ? (
                           <BarChart3 size={15} />
                         ) : (

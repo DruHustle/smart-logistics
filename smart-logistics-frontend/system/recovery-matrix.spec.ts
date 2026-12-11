@@ -77,7 +77,7 @@ for (const identity of ["signed out", "live", "demo"])
             ).find(
               (m: any) =>
                 m.text.includes(email) &&
-                m.text.includes("Subject: Reset your Smart Logistics password")
+                m.text.includes("Subject: Reset your Onesa Logistics password")
             );
             if (mail)
               link =

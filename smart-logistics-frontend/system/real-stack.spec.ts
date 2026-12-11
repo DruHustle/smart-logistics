@@ -192,7 +192,7 @@ test("exact backend mail link works during demo identity, is scrubbed, survives 
           .find(
             (m: any) =>
               m.text.includes(fixture.email) &&
-              m.text.includes("Subject: Reset your Smart Logistics password")
+              m.text.includes("Subject: Reset your Onesa Logistics password")
           );
         if (mail)
           link =

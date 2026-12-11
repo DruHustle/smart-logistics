@@ -87,7 +87,7 @@ const smtp = net.createServer((socket) => {
 function settings() {
   process.env.EMAIL_PROVIDER = "resend";
   process.env.RESEND_API_KEY = "isolated-key-never-a-provider-credential";
-  process.env.EMAIL_FROM = "Smart Logistics <notifications-logistics@onesa.eu>";
+  process.env.EMAIL_FROM = "Onesa Logistics <notifications-logistics@onesa.eu>";
   mode = "accept";
 }
 before(async () => {
@@ -166,7 +166,7 @@ test("lost HTTP acknowledgement replays exact persisted bytes and returns one pr
   assert.equal(frozen.state, "pending");
   const message = JSON.parse(decryptMail(frozen.encrypted_request));
   assert.equal(typeof message.html, "string");
-  assert.ok(message.html.includes("Smart Logistics"));
+  assert.ok(message.html.includes("Onesa Logistics"));
   assert.equal(message.text, "Original body");
   assert.equal(message.attachments.length, 1);
   assert.equal(message.attachments[0].content_id, "onesa-company-logo");

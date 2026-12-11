@@ -133,12 +133,12 @@ test("the Onesa lockup is named once and fits the 320 px drawer and sign-in card
   await isolate(page);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/#/login");
-  const entry = page.getByRole("img", { name: "Onesa Smart Logistics" }).first();
+  const entry = page.getByRole("img", { name: "Onesa Logistics" }).first();
   await expect(entry).toBeVisible();
   await loginDemo(page);
   await page.getByRole("button", { name: "Open navigation menu" }).click();
   const drawer = page.getByRole("dialog", { name: "Main navigation" });
-  const home = drawer.getByRole("link", { name: "Onesa Smart Logistics", exact: true });
+  const home = drawer.getByRole("link", { name: "Onesa Logistics", exact: true });
   await expect(home).toBeVisible();
   const [lockup, panel] = await Promise.all([
     home.getByRole("img").boundingBox(),
