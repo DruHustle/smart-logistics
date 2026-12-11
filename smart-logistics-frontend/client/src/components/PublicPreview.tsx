@@ -12,37 +12,43 @@ import { demoShipments } from "@/lib/demo-data";
 const trackingRoute = "#/supply-chain/shipments";
 const features = [
   {
-    label: "Operational overview",
+    label: "The whole operation at a glance",
+    area: "operational overview",
     route: "#/",
     icon: LayoutDashboard,
     description: "See open shipments, pending orders and delivery exceptions together.",
   },
   {
-    label: "Shipment tracking",
+    label: "Eyes on every load",
+    area: "shipment tracking",
     route: trackingRoute,
     icon: Truck,
     description: "Follow dispatches, delivery progress and exceptions.",
   },
   {
-    label: "Order management",
+    label: "Orders that keep flowing",
+    area: "order management",
     route: "#/supply-chain/orders",
     icon: ShoppingBag,
     description: "Track fulfilment, manage purchase orders and record inventory receipts.",
   },
   {
-    label: "Logistics analytics",
+    label: "Patterns worth acting on",
+    area: "logistics analytics",
     route: "#/insights/analytics",
     icon: BarChart3,
     description: "Compare shipment activity by status and transport mode.",
   },
   {
-    label: "Exception review",
+    label: "Exceptions, resolved on record",
+    area: "exception review",
     route: "#/insights/recommendations",
     icon: ClipboardCheck,
     description: "Assign follow-up on delivery problems and record how they were resolved.",
   },
   {
-    label: "Logistics assistant",
+    label: "Answers when you need them",
+    area: "logistics assistant",
     route: "#/insights/assistant",
     icon: MessageSquare,
     description: "Ask questions about the shipments and orders you can see.",
@@ -72,11 +78,11 @@ export default function PublicPreview({
     <section aria-labelledby="logistics-preview" className="entry-preview glass-panel relative z-10 rounded-xl border">
       <div className="space-y-1">
         <h2 id="logistics-preview" className="text-lg font-semibold">
-          What you can do
+          Made for the people who keep freight moving
         </h2>
         <p className="text-sm text-muted-foreground">
-          Built for dispatchers and supply chain teams who track shipments,
-          manage orders and review delivery performance.
+          Dispatchers, fleet desks and supply chain teams: see what is moving,
+          what is late and what needs you next.
         </p>
       </div>
       <ul className="entry-features">
@@ -92,7 +98,7 @@ export default function PublicPreview({
                 disabled={disabled}
                 onClick={() => signIn(feature.route === trackingRoute ? trackingDestination : feature.route)}
               >
-                Sign in to open<span className="sr-only"> {feature.label.toLowerCase()}</span> →
+                Sign in to open<span className="sr-only"> {feature.area}</span> →
               </button>
             </div>
           </li>

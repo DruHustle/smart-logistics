@@ -53,7 +53,7 @@ export default function Register() {
             <div className="entry-lockup">
               <OnesaLockup size={28} />
             </div>
-            <h1 className="text-2xl font-semibold">Sign up for Onesa Logistics</h1>
+            <h1 className="text-2xl font-semibold">Get on board with Onesa Logistics</h1>
             <CardDescription>
               Sign-up uses your Onesa account. Live shipments and orders appear
               once an administrator adds you to your team's workspace.
@@ -92,7 +92,7 @@ export default function Register() {
             Create an Account
           </h1>
           <CardDescription className="text-muted-foreground">
-            Join the Intelligent Multi-Cloud Supply Chain platform
+            Join the teams who keep goods on the move
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -191,8 +191,7 @@ export default function Register() {
           </div>
 
           <div className="mt-6 text-center text-xs text-muted-foreground">
-            <p>Protected by Onesa Logistics Identity Service</p>
-            <p>Onesa Logistics</p>
+            <p>Keeping freight in motion.</p>
           </div>
         </CardContent>
       </Card>

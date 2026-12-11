@@ -235,7 +235,7 @@ test("signing out clears the workspace in another open tab", async ({
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(
-    other.getByRole("heading", { name: "Welcome to Onesa Logistics" })
+    other.getByRole("heading", { name: "Keep every delivery on course" })
   ).toBeVisible();
   await other.close();
 });
@@ -250,7 +250,7 @@ test("a malformed persisted demo session returns to sign-in", async ({
   });
   await page.goto("/#/");
   await expect(
-    page.getByRole("heading", { name: "Welcome to Onesa Logistics" })
+    page.getByRole("heading", { name: "Keep every delivery on course" })
   ).toBeVisible();
 });
 

@@ -146,9 +146,9 @@ export default function Login() {
           <div className="entry-lockup">
             <OnesaLockup size={30} />
           </div>
-          <h1 className="text-2xl font-semibold">Welcome to Onesa Logistics</h1>
+          <h1 className="text-2xl font-semibold">Keep every delivery on course</h1>
           <CardDescription className="text-muted-foreground">
-            Track shipments, act on delivery exceptions and manage orders in
+            From dispatch to delivery: every shipment, order and exception in
             one workspace.
           </CardDescription>
         </CardHeader>

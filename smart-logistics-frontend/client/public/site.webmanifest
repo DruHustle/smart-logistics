@@ -1,7 +1,7 @@
 {
   "name": "Onesa Logistics",
   "short_name": "Logistics",
-  "description": "Track shipments, act on delivery exceptions and manage orders in one workspace.",
+  "description": "Follow every shipment from dispatch to delivery, act on exceptions fast and keep orders flowing, all from one workspace.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
