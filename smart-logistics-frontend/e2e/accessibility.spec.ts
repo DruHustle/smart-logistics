@@ -6,8 +6,14 @@ import { isolate, liveSession, loginDemo } from "./helpers";
 // at the desktop and 393 px (Pixel 5) projects.
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function expectAccessible(page: Page, screen: string) {
-  // Let lazy charts and maps settle before scanning.
+  // Let lazy charts and maps settle, and let entry animations (such as the
+  // 0.18 s card reveal) finish so contrast is measured at full opacity.
   await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(a => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity)
+  );
   const { violations } = await new AxeBuilder({ page }).withTags(wcag).analyze();
   expect(
     violations.map(v => `${screen}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(" ")}`)
