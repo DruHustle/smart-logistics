@@ -11,6 +11,21 @@ export function stagedOrigin(value) {
   return url;
 }
 
+// `vercel deploy` prints a bare deployment URL on older CLIs and, from 69.x, a JSON report
+// when stdout is not a terminal. Accept either; stagedOrigin still enforces the strict shape.
+export function stagedDeploymentUrl(output) {
+  const text = String(output ?? '').trim();
+  if (text.startsWith('{')) {
+    const report = JSON.parse(text);
+    assert.equal(report?.status, 'ok', 'Vercel did not report a successful staged deployment');
+    assert(typeof report.deployment?.url === 'string', 'Vercel report has no deployment URL');
+    return report.deployment.url;
+  }
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  assert(lines.length, 'Vercel printed no deployment URL');
+  return lines.at(-1);
+}
+
 export async function verifyStagedRelease(value, env) {
   const config = releaseConfig(env);
   const origin = stagedOrigin(value);
@@ -38,7 +53,7 @@ export async function verifyStagedRelease(value, env) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    console.log(JSON.stringify(await verifyStagedRelease(process.argv[2], process.env)));
+    console.log(JSON.stringify(await verifyStagedRelease(stagedDeploymentUrl(process.argv[2]), process.env)));
   } catch {
     // Metadata/network errors may contain confidential provider context. Do not serialize them.
     console.error('Staged release verification failed; check project identity, exact revision, readiness and protected-deployment access. Production was not promoted.');
