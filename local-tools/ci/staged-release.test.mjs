@@ -127,6 +127,11 @@ test('staged workflow scopes credentials, pins actions and checks before promoti
   assert(source.includes('deploy --prebuilt --prod --skip-domain'));
   assert(source.indexOf('node local-tools/ci/staged-release.mjs') < source.indexOf('vercel promote'));
   assert(source.indexOf('npm install --prefix') < source.indexOf('vercel pull'));
+  const publicCheck = source.indexOf('verify-live-release.mjs "$SMART_LOGISTICS_WEB_ORIGIN"');
+  assert(source.indexOf('vercel promote') < publicCheck, 'the public check follows promotion');
+  assert(source.lastIndexOf('for attempt in $(seq 1 18)', publicCheck) > source.indexOf('vercel promote'),
+    'the public check waits a bounded time for the production alias');
+  assert(source.includes('if [ "$attempt" -eq 18 ]; then exit 1; fi'), 'a revision that never arrives still fails');
   const actions = [...source.matchAll(/uses: ([^\s]+)/g)].map(match => match[1]);
   for (const action of actions) assert(action.startsWith('./') || /@[a-f0-9]{40}$/.test(action), action);
 });
