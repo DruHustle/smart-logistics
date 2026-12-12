@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { stagedOrigin, verifyStagedRelease } from './staged-release.mjs';
+import { stagedDeploymentUrl, stagedOrigin, verifyStagedRelease } from './staged-release.mjs';
 import { verifyLiveRelease } from '../../smart-logistics-frontend/scripts/verify-live-release.mjs';
 const sha = 'a'.repeat(40);
 const env = { GITHUB_REPOSITORY: 'DruHustle/smart-logistics', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha,
@@ -23,6 +23,16 @@ test('staging rejects non-deployment origins and URL-embedded credentials', () =
     assert.throws(() => stagedOrigin(value));
   }
   assert.equal(stagedOrigin(origin).origin, origin);
+});
+test('staging reads the deployment URL from bare and JSON CLI output', () => {
+  assert.equal(stagedDeploymentUrl(`${origin}\n`), origin);
+  assert.equal(stagedDeploymentUrl(`Inspect: https://vercel.com/x\n${origin}`), origin);
+  const report = JSON.stringify({ status: 'ok', deployment: { id: 'dpl_test', url: origin, readyState: 'READY', target: 'production' } }, null, 2);
+  assert.equal(stagedOrigin(stagedDeploymentUrl(report)).origin, origin);
+  for (const value of ['', '  \n', '{"status":"error","deployment":{"url":"' + origin + '"}}', '{"status":"ok","deployment":{}}', '{"status":"ok"']) {
+    assert.throws(() => stagedDeploymentUrl(value));
+  }
+  assert.throws(() => stagedOrigin(stagedDeploymentUrl(JSON.stringify({ status: 'ok', deployment: { url: 'https://evil.test' } }))));
 });
 test('ownership precedes bypass; credentials stay scoped and never enter receipts', async t => {
   let requests = 0;
