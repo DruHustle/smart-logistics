@@ -97,7 +97,8 @@ jobs:
           vercel promote "$deployment_id" --yes
       - name: Verify exact public release and first-party API without protection bypass
         run: |
-          node smart-logistics-frontend/scripts/verify-live-release.mjs "$SMART_LOGISTICS_WEB_ORIGIN" "$GITHUB_SHA" "$GITHUB_SHA" > release-evidence/production-smoke.json
+          # Only a valid stale frontend revision can trigger a retry.
+          node smart-logistics-frontend/scripts/verify-live-release.mjs "$SMART_LOGISTICS_WEB_ORIGIN" "$GITHUB_SHA" "$GITHUB_SHA" --wait-for-alias > release-evidence/production-smoke.json
           node local-tools/ci/production-preflight.mjs --web-origin "$SMART_LOGISTICS_WEB_ORIGIN" --api-origin "$SMART_LOGISTICS_API_ORIGIN" \
             --revision "$GITHUB_SHA" --enforce --out release-evidence/public-after-promotion.json
       - name: Preserve non-secret publication evidence
