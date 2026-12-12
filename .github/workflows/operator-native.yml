@@ -83,8 +83,11 @@ jobs:
           test -n "$phone"
           xcrun simctl boot "$phone" || xcrun simctl bootstatus "$phone" -b
           xcrun simctl bootstatus "$phone" -b
-          xcodebuild -workspace ios/SmartLogistics.xcworkspace -scheme SmartLogistics -configuration Release -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/operator-build" build
-          app="$RUNNER_TEMP/operator-build/Build/Products/Release-iphonesimulator/SmartLogistics.app"
+          scheme=$(node -p "require('../../.github/mobile-release.json').scheme")
+          workspace=$(node -p "require('../../.github/mobile-release.json').xcodeContainer")
+          test -d "$workspace"
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/operator-build" build
+          app="$RUNNER_TEMP/operator-build/Build/Products/Release-iphonesimulator/$scheme.app"
           test -s "$app/main.jsbundle"
           xcrun simctl install "$phone" "$app"
           xcrun simctl launch "$phone" eu.onesa.logistics

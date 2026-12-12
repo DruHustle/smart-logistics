@@ -44,9 +44,16 @@ for (const identity of ["signed out", "live", "demo"])
         await page
           .getByRole("button", { name: "Sign In", exact: true })
           .click();
-        await expect(
-          page.getByRole("heading", { name: "Operational overview" })
-        ).toBeVisible();
+        // This identity was just registered and has no workspace membership.
+        const pending = page.getByRole("status", {
+          name: "Your workspace access is pending",
+        });
+        await expect(pending).toBeVisible();
+        await expect(pending).toContainText(email);
+        await expect(page.getByLabel("Data mode", { exact: true })).toHaveValue(
+          "live"
+        );
+        await expect(page.locator(".overview-kpis .metric")).toHaveCount(0);
       }
       if (identity === "demo") {
         await page.goto("/#/login");
