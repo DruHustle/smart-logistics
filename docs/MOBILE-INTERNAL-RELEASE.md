@@ -61,11 +61,17 @@ tracked changes, staged changes and unexpected untracked source block signing or
 upload. The signed receipt binds the prepared-source snapshot digest as well as
 the artifact digest; the previous unconditional dirty-tree exception is absent.
 
-## Existing identity
+## Store identity
+
+Store builds use the permanent identifier `eu.onesa.logistics` on both platforms: the
+iOS bundle ID and the Android `applicationId`. A store identifier cannot change
+after its first upload. Create the App Store Connect record and the Google Play app
+for `eu.onesa.logistics`, both named **Onesa Logistics**, which matches the on-device
+display name in `app.json`.
 
 See `.github/mobile-release.json` for this product's package, Xcode target and app ID.
 A mismatched package, version, signing certificate, Apple team or provisioning
-profile stops before upload. These are existing identifiers, not a migration.
+profile stops before upload.
 
 ## First Google Play upload
 
