@@ -80,7 +80,6 @@ jobs:
       - name: Verify ownership, exact staged release and first-party API before promotion
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           staged_url="$(cat "$RUNNER_TEMP/imsop-staged-url.txt")"
           node local-tools/ci/staged-release.mjs "$staged_url" > release-evidence/staged-smoke.json
