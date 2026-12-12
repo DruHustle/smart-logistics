@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { requestJSON } from "@/lib/requests";
 
@@ -131,64 +132,96 @@ export function ShipmentStock({ shipment }: { shipment: string }) {
   }
 
   return (
-    <section aria-label="Shipment stock movements">
-      <p aria-live="polite">Operational fulfillment: {operationalStatus}</p>
-      <button type="button" onClick={() => setOpen(!open)}>
-        {open ? "Close shipment stock" : "Shipment stock and handover"}
-      </button>
+    <section aria-label="Shipment stock movements" className="panel stock-panel">
+      <div className="panel-header">
+        <div>
+          <h2>Warehouse stock</h2>
+          <p className="muted text-sm" aria-live="polite">
+            Operational fulfillment: {operationalStatus}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Close shipment stock" : "Shipment stock and handover"}
+        </Button>
+      </div>
       {open && (
-        <>
+        <div className="panel-body stock-body">
           <h3>Shipment stock movements</h3>
-          {data?.stock.map(s => (
-            <div key={s.id}>
-              <button onClick={() => choose(s.id, "reserve")}>
-                {s.product} · {s.warehouse} · {s.available} available
-              </button>
+          {!!data?.stock.length && (
+            <div className="stock-group">
+              <p className="muted text-sm">Choose warehouse stock to reserve for this shipment.</p>
+              <div className="stock-choices">
+                {data.stock.map(s => (
+                  <Button
+                    key={s.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => choose(s.id, "reserve")}
+                  >
+                    {s.product} · {s.warehouse} · {s.available} available
+                  </Button>
+                ))}
+              </div>
             </div>
-          ))}
-          {page > 0 && (
-            <button onClick={() => setPage(page - 1)}>
-              Previous warehouse stock
-            </button>
           )}
-          {data?.hasMore && (
-            <button onClick={() => setPage(page + 1)}>
-              More warehouse stock
-            </button>
+          {(page > 0 || data?.hasMore) && (
+            <div className="flex flex-wrap gap-2">
+              {page > 0 && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setPage(page - 1)}>
+                  Previous warehouse stock
+                </Button>
+              )}
+              {data?.hasMore && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setPage(page + 1)}>
+                  More warehouse stock
+                </Button>
+              )}
+            </div>
           )}
-          {data?.allocations.map(a => (
-            <div key={a.id}>
-              <p>
-                {a.id} · {a.quantity} units · {a.state}
-              </p>
-              {(a.state === "reserved"
-                ? ["dispatch", "release"]
-                : a.state === "dispatched"
-                  ? ["deliver"]
-                  : []
-              ).map(next => (
-                <button
-                  key={next}
-                  onClick={() =>
-                    choose(a.inventoryId, next, String(a.quantity))
-                  }
-                >
-                  {next} {a.quantity} units
-                </button>
+          {!!data?.allocations.length && (
+            <ul className="stock-allocations">
+              {data.allocations.map(a => (
+                <li key={a.id}>
+                  <p>
+                    {a.id} · {a.quantity} units · {a.state}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(a.state === "reserved"
+                      ? ["dispatch", "release"]
+                      : a.state === "dispatched"
+                        ? ["deliver"]
+                        : []
+                    ).map(next => (
+                      <Button
+                        key={next}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          choose(a.inventoryId, next, String(a.quantity))
+                        }
+                      >
+                        {next} {a.quantity} units
+                      </Button>
+                    ))}
+                  </div>
+                </li>
               ))}
-            </div>
-          ))}
-          {data?.events.map((e, i) => (
-            <p key={i}>
-              {e.recordedAt} · {e.action} · {e.actor} · {e.observation}
-            </p>
-          ))}
+            </ul>
+          )}
           {!!stock && (
-            <div>
-              <p>
+            <div className="stock-form">
+              <p className="font-semibold">
                 {action} · {stock}
               </p>
-              <label>
+              <label className="field">
                 Movement quantity
                 <input
                   type="number"
@@ -199,7 +232,7 @@ export function ShipmentStock({ shipment }: { shipment: string }) {
                   onChange={e => setQuantity(e.target.value)}
                 />
               </label>
-              <label>
+              <label className="field">
                 Observed handover or delivery proof reference
                 <input
                   value={note}
@@ -207,16 +240,25 @@ export function ShipmentStock({ shipment }: { shipment: string }) {
                   onChange={e => setNote(e.target.value)}
                 />
               </label>
-              <button disabled={busy} onClick={() => void submit()}>
+              <Button type="button" disabled={busy} onClick={() => void submit()}>
                 Confirm {action}
-              </button>
+              </Button>
             </div>
           )}
           {message && <p role="status">{message}</p>}
-          <button disabled={busy} onClick={() => setRefresh(n => n + 1)}>
+          {!!data?.events.length && (
+            <ol className="stock-history" aria-label="Stock history">
+              {data.events.map((e, i) => (
+                <li key={i}>
+                  {e.recordedAt} · {e.action} · {e.actor} · {e.observation}
+                </li>
+              ))}
+            </ol>
+          )}
+          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setRefresh(n => n + 1)}>
             Reload shipment stock
-          </button>
-        </>
+          </Button>
+        </div>
       )}
     </section>
   );

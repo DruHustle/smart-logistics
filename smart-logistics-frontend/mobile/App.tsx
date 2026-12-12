@@ -262,7 +262,7 @@ export default function App() {
         >
           <Text style={styles.brand}>{title}</Text>
           <Text accessibilityRole="header" style={styles.heading}>
-            {token ? record?.item.title ?? queue : "Explore Smart Logistics"}
+            {token ? record?.item.title ?? queue : "Explore Onesa Logistics"}
           </Text>
           {!!info && (
             <Text accessibilityLiveRegion="polite" style={styles.notice}>

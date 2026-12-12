@@ -2,7 +2,7 @@
 // Self-contained transactional email renderer. Dynamic values are escaped once.
 const shell = String.raw`<!doctype html>
 <html lang="@@LANG@@"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>@@TITLE@@</title>
-<style>body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}body{margin:0;padding:0}table{border-collapse:collapse}img{border:0;outline:none;text-decoration:none}a:focus-visible{outline:3px solid @@ACCENT@@;outline-offset:4px}p{margin:0 0 18px}@media(max-width:620px){.outer{padding:20px 12px!important}.content{padding:28px 22px!important}.heading{font-size:23px!important;line-height:29px!important}.footer{padding:24px 22px!important}}@media(prefers-color-scheme:dark){.canvas{background:#0d1725!important}.card{background:#142235!important;border-color:#2a3d52!important}.ink{color:#e5edf6!important}.copy{color:#e5edf6!important}.muted{color:#a6b7c9!important}.panel,.notice{background:#1e3045!important;border-color:#5ed3e4!important}.rule{border-color:#2a3d52!important}.url{color:#5ed3e4!important}.accent-fill,.button{background:#5ed3e4!important;color:#102332!important}.button-label{color:#102332!important;border-color:#5ed3e4!important}}</style></head>
+<style>body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}body{margin:0;padding:0}table{border-collapse:collapse}img{border:0;outline:none;text-decoration:none}a:focus-visible{outline:3px solid @@ACCENT@@;outline-offset:4px}p{margin:0 0 18px}@media(max-width:620px){.outer{padding:20px 12px!important}.content{padding:28px 22px!important}.heading{font-size:23px!important;line-height:29px!important}.footer{padding:24px 22px!important}}@media(prefers-color-scheme:dark){.canvas{background:#0d1725!important}.card{background:#142235!important;border-color:#2a3d52!important}.ink{color:#e5edf6!important}.copy{color:#e5edf6!important}.muted{color:#a6b7c9!important}.panel,.notice{background:#1e3045!important;border-color:#5ed3e4!important}.rule{border-color:#2a3d52!important}.brand-tint{color:#a6e9f2!important}.url{color:#5ed3e4!important}.accent-fill,.button{background:#5ed3e4!important;color:#102332!important}.button-label{color:#102332!important;border-color:#5ed3e4!important}}</style></head>
 <body class="canvas" style="background:#f3f6fa;color:#172b42;font-family:Arial,Helvetica,sans-serif;">
 <div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;">@@PREHEADER@@</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="outer" align="center" style="padding:40px 16px;">
@@ -10,7 +10,7 @@ const shell = String.raw`<!doctype html>
 <table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border:1px solid #d7e1eb;border-radius:16px;border-collapse:separate;border-spacing:0;">
 <tr><td class="accent-fill" style="height:4px;background:@@ACCENT@@;border-radius:15px 15px 0 0;font-size:0;line-height:4px;">&nbsp;</td></tr>
 <tr><td class="content" style="padding:36px 40px 32px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 32px;"><tr><td width="44" style="width:44px;vertical-align:middle;"><img src="cid:onesa-company-logo" width="44" height="44" alt="" style="display:block;width:44px;height:44px;"></td><td style="padding-left:12px;"><div class="ink" style="font-size:23px;line-height:28px;font-weight:700;letter-spacing:3px;color:#172b42;">ONESA</div><div class="muted" style="margin-top:3px;font-size:11px;line-height:17px;letter-spacing:.6px;color:#51657b;">@@BRAND@@</div></td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 32px;"><tr><td width="44" style="width:44px;vertical-align:middle;"><img src="cid:onesa-company-logo" width="44" height="44" alt="" style="display:block;width:44px;height:44px;"></td><td style="padding-left:12px;vertical-align:middle;white-space:nowrap;"><span class="ink" style="font-size:28px;line-height:32px;font-weight:800;letter-spacing:-.03em;color:#172b42;">onesa</span><span class="brand-tint" style="padding-left:8px;font-size:12px;line-height:32px;font-weight:400;color:#077387;">@@BRAND@@</span></td></tr></table>
 <h1 class="heading ink" style="margin:0 0 18px;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.7px;color:#172b42;overflow-wrap:anywhere;">@@HEADING@@</h1>
 <div class="copy" style="font-size:16px;line-height:27px;color:#51657b;overflow-wrap:anywhere;word-break:break-word;">@@CONTENT@@</div>
 @@ACTION@@
@@ -50,12 +50,12 @@ export function renderEmail(title: string, body: string, options: { resetUrl?: s
     } catch { /* Malformed links remain escaped text, never actions. */ }
   } else if (!reset && origin) action = origin + "/#/insights/recommendations";
   const copy = action && reset ? body.split("\n").filter(line => line.trim() !== options.resetUrl).join("\n") : body;
-  return fill({ LANG: "en", TITLE: escapeHtml(title), PREHEADER: reset ? "A secure link to choose a new Smart Logistics password." : escapeHtml(title),
-    BRAND: "Smart Logistics", MONOGRAM: "SL", ACCENT: "#087d92", SOFT: "#eaf0f6", LABEL: reset ? "ACCOUNT SECURITY" : "WORKSPACE UPDATE",
+  return fill({ LANG: "en", TITLE: escapeHtml(title), PREHEADER: reset ? "A secure link to choose a new Onesa Logistics password." : escapeHtml(title),
+    BRAND: "logistics", MONOGRAM: "SL", ACCENT: "#087d92", SOFT: "#eaf0f6", LABEL: reset ? "ACCOUNT SECURITY" : "WORKSPACE UPDATE",
     HEADING: reset ? "Reset your password" : escapeHtml(title), CONTENT: paragraphs(copy),
-    ACTION: button(action, reset ? "Reset password" : "Open Smart Logistics", "#087d92"),
+    ACTION: button(action, reset ? "Reset password" : "Open Onesa Logistics", "#087d92"),
     FALLBACK: action && reset ? `<p class="muted" style="font-size:12px;line-height:20px;margin:24px 0 0;">If the button does not open, copy this link into your browser:</p><p style="font-size:11px;line-height:18px;margin:8px 0 0;word-break:break-all;"><a class="url" href="${escapeHtml(action)}" style="color:#087d92;">${escapeHtml(action)}</a></p>` : "",
-    NOTE: reset ? "Keep this link private. Smart Logistics will never ask you to share your password or recovery link." : "Open your workspace to review the latest records and activity. A notification does not confirm shipment delivery.",
+    NOTE: reset ? "Keep this link private. Onesa Logistics will never ask you to share your password or recovery link." : "Open your workspace to review the latest records and activity. A notification does not confirm shipment delivery.",
     FOOTER: "Automated message from your logistics workspace.",
   });
 }

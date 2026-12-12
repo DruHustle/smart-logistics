@@ -6,7 +6,7 @@ test("auth links and reset token handling survive the shell redesign", async ({
 }) => {
   await page.goto("/#/login");
   await expect(
-    page.getByRole("heading", { name: "Welcome to Smart Logistics" })
+    page.getByRole("heading", { name: "Keep every delivery on course" })
   ).toBeVisible();
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page).toHaveURL(/#\/forgot-password/);
@@ -114,7 +114,7 @@ test("hosted login fails closed without Portal fallback during an issuer outage"
   const user = "https://account.onesa.eu/register?audience=user&product=logistics&platform=web";
   const admin = "https://account.onesa.eu/register?audience=admin&product=logistics&platform=web";
   await page.goto(hosted + "/#/register");
-  await expect(page.getByRole("heading", {name:"Sign up"})).toBeVisible();
+  await expect(page.getByRole("heading", {name:"Get on board with Onesa Logistics"})).toBeVisible();
   await expect(page.getByRole("link", {name:"Sign up"})).toHaveAttribute("href", user);
   await expect(page.getByRole("link", {name:"Request administrator access"})).toHaveAttribute("href", admin);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
@@ -159,17 +159,23 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
   );
 
   await page.goto(hosted);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Explore Smart Logistics");
-  for (const name of [
-    "Operational overview",
-    "Shipment tracking",
-    "Order management",
-    "Logistics analytics",
-    "Exception review",
-    "Logistics assistant",
+  // Sign-in is the first and only primary action; the preview follows it.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keep every delivery on course");
+  await expect(page.getByRole("heading", { level: 2, name: "Made for freight teams" })).toBeVisible();
+  const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+  await expect(signIn).toBeInViewport();
+  for (const name of ["Help", "Privacy", "Impressum", "Accessibility"])
+    await expect(page.getByRole("navigation", { name: "Help and legal" }).getByRole("link", { name, exact: true })).toBeVisible();
+  for (const [name, area] of [
+    ["The whole operation at a glance", "operational overview"],
+    ["Eyes on every load", "shipment tracking"],
+    ["Orders that keep flowing", "order management"],
+    ["Patterns worth acting on", "logistics analytics"],
+    ["Exceptions, resolved on record", "exception review"],
+    ["Answers when you need them", "logistics assistant"],
   ]) {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Sign in for ${name.toLowerCase()}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Sign in to open ${area}` })).toBeVisible();
   }
   await expect(page.getByText("Demo accounts", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
@@ -184,7 +190,7 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
   await expect.poll(() => [...apiRequests].sort()).toEqual([
     "/api/auth/onesa/config", "/api/auth/session-state",
   ]);
-  await page.getByRole("button", { name: "Sign in for shipment tracking" }).click();
+  await page.getByRole("button", { name: "Sign in to open shipment tracking" }).click();
   await expect(page).toHaveURL("https://identity.example.test/authorize");
 });
 

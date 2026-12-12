@@ -339,17 +339,15 @@ test("Live selection keeps demo evidence off when membership has not been provis
     "live"
   );
   await expect(
-    page
-      .getByText("An administrator needs to add you to a workspace.", {
-        exact: false,
-      })
-      .first()
+    page.getByRole("heading", {
+      level: 1,
+      name: "Your workspace access is pending",
+    })
   ).toBeVisible();
   await expect(page.locator(".demo-note")).toHaveCount(0);
   await expect(
     page.getByText("Sample data · As of", { exact: false })
   ).toHaveCount(0);
-  await expect(
-    page.locator(".overview-kpis .metric").first().locator("strong")
-  ).toHaveText("—");
+  // The pending card replaces the overview: no sample counts are shown.
+  await expect(page.locator(".overview-kpis .metric")).toHaveCount(0);
 });

@@ -119,7 +119,7 @@ test("live details preserve stable IDs, provenance, stale observation and missin
   ).toBeVisible();
   await expect(
     page.getByText(
-      "This shipment contract has no authorized order or document association."
+      "No order or document is linked to this shipment yet."
     )
   ).toBeVisible();
   await page.getByRole("link", { name: "Tracking / events" }).click();
@@ -132,7 +132,7 @@ test("live details preserve stable IDs, provenance, stale observation and missin
     page.getByRole("heading", { name: "ORD-LIVE-101" })
   ).toBeVisible();
   await expect(page.getByText("0.00 · Currency unknown")).toBeVisible();
-  await expect(page.getByText("node.orders · Numeric ID 101")).toBeVisible();
+  await expect(page.getByText("#101", { exact: true })).toBeVisible();
 });
 test("live assistant uses permitted records and infrastructure remains honestly scoped", async ({
   page,

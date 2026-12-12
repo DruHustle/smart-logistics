@@ -8,7 +8,7 @@ type EmailProvider = "gmail" | "resend";
 const provider = (): EmailProvider =>
   process.env.EMAIL_PROVIDER === "resend" ? "resend" : "gmail";
 const resendSender = () =>
-  process.env.EMAIL_FROM || "Smart Logistics <notifications-logistics@onesa.eu>";
+  process.env.EMAIL_FROM || "Onesa Logistics <notifications-logistics@onesa.eu>";
 const gmailSender = () =>
   process.env.GMAIL_FROM || "notifications.imsop@gmail.com";
 
@@ -63,8 +63,8 @@ export async function sendPasswordResetEmail(
   deliveryId: string,
   expiresAt: Date,
 ): Promise<void> {
-  const subject = "Reset your Smart Logistics password";
-  const text = `A password reset was requested for your Smart Logistics account. This link expires in 15 minutes:\n\n${resetUrl}\n\nIf you did not request this, ignore this message.`;
+  const subject = "Reset your Onesa Logistics password";
+  const text = `A password reset was requested for your Onesa Logistics account. This link expires in 15 minutes:\n\n${resetUrl}\n\nIf you did not request this, ignore this message.`;
   const html = renderEmail(subject, text, { resetUrl });
   await deliverMail(recipient, subject, text, html, deliveryId, expiresAt);
 }
@@ -114,8 +114,8 @@ async function deliverMail(
     selected === "resend"
       ? resendSender()
       : selected === "smtp"
-        ? "Smart Logistics <recovery@imsop.test>"
-        : `Smart Logistics Notifications <${gmailSender()}>`;
+        ? "Onesa Logistics <recovery@imsop.test>"
+        : `Onesa Logistics Notifications <${gmailSender()}>`;
   const credential =
     selected === "resend"
       ? process.env.RESEND_API_KEY

@@ -25,6 +25,7 @@ vi.mock("@/contexts/DataContext", async importOriginal => ({
   useData: () => data,
 }));
 import { WorkspacePending, SourceState } from "@/components/Workspace";
+import { EntryFooter } from "@/components/EntryFooter";
 
 afterEach(() => {
   cleanup();
@@ -113,5 +114,40 @@ describe("real-user readiness", () => {
     expect(screen.getByRole("heading", { name: "Access denied" })).toBeTruthy();
     rerender(<SourceState source={{ status: "ready", items: [], total: 0 }} empty="No shipments yet" />);
     expect(screen.getByText("Nothing is recorded here yet. Live data never includes sample records.")).toBeTruthy();
+  });
+
+  it("replaces pending data pages with next steps, the account email and a contact route", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<WorkspacePending email="new.user@example.test" full />);
+    expect(screen.getByRole("heading", { level: 1, name: "Your workspace access is pending" })).toBeTruthy();
+    expect(screen.getByText("Signed in as new.user@example.test")).toBeTruthy();
+    expect(screen.getByText("Ask your administrator to add you")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy my email" }));
+    expect(writeText).toHaveBeenCalledWith("new.user@example.test");
+    expect(await screen.findByRole("button", { name: "Email copied" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Contact Onesa" }).getAttribute("href")).toBe("https://onesa.eu/en/contact");
+    fireEvent.click(screen.getByRole("button", { name: "Explore sample data" }));
+    expect(data.setMode).toHaveBeenCalledWith("demo");
+  });
+
+  it("keeps the compact banner free of the full next-steps list", () => {
+    render(<WorkspacePending email="new.user@example.test" />);
+    expect(screen.getByRole("heading", { level: 2, name: "Your workspace access is pending" })).toBeTruthy();
+    expect(screen.queryByText("Ask your administrator to add you")).toBeNull();
+  });
+
+  it("links help and legal pages before sign-in", () => {
+    render(<EntryFooter />);
+    const nav = screen.getByRole("navigation", { name: "Help and legal" });
+    const links = Object.fromEntries(
+      Array.from(nav.querySelectorAll("a")).map(a => [a.textContent, a.getAttribute("href")])
+    );
+    expect(links).toEqual({
+      Help: "https://onesa.eu/en/contact",
+      Privacy: "https://onesa.eu/en/privacy",
+      Impressum: "https://onesa.eu/en/impressum",
+      Accessibility: "https://onesa.eu/en/accessibility",
+    });
   });
 });

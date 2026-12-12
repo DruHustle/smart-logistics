@@ -1,4 +1,5 @@
 import { DEMO_ACCOUNTS, type DemoAccount } from "../../../shared/demo-accounts";
+import { OnesaLockup } from "@/components/OnesaLockup";
 import { useHashQuery } from "@/lib/hash-location";
 import { safeSessionStorage } from "@/lib/storage";
 import {
@@ -19,7 +20,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import PublicPreview from "@/components/PublicPreview";
-import { BrainCircuit, Lock, Mail, Eye, EyeOff } from "lucide-react";
+import { Lock, Mail, Eye, EyeOff } from "lucide-react";
+import { EntryFooter } from "@/components/EntryFooter";
 import { apiAuthService } from "@/lib/api-auth";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -56,7 +58,18 @@ export default function Login() {
 
   const linkRequested = onesaEnabled && onesaResult === "link";
   const showPublicPreview = hostedWorkspace && !onesaResult;
-  const SignInHeading = showPublicPreview ? "h2" : "h1";
+  // The Sign in button speaks for itself on the hosted page; the status line
+  // only appears when there is something to add.
+  const signInStatus =
+    signInMode === "demo"
+      ? "Demo sign-in · Example data only"
+      : liveRequested
+        ? hostedWorkspace
+          ? "Sign in to view live data."
+          : "Sign in with your workspace account to view live data."
+        : hostedWorkspace
+          ? ""
+          : "Live access requires an approved workspace.";
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,22 +130,19 @@ export default function Login() {
 
   return (
     <div
-      className="min-h-screen flex flex-col gap-5 items-center justify-center bg-background bg-cover bg-center p-4 relative"
+      className="entry-page bg-background bg-cover bg-center"
       style={{
         backgroundImage: `url("${import.meta.env.BASE_URL}images/hero-bg.jpg")`,
       }}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-black/50"
+        className="pointer-events-none absolute inset-0 bg-black/55"
       />
-      {showPublicPreview && (
-        <PublicPreview
-          disabled={isLoading}
-          signIn={destination => void signInWithOnesa(false, destination)}
-        />
-      )}
-      <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
+      <main
+        className={showPublicPreview ? "entry-main has-preview" : "entry-main"}
+      >
+      <Card className="entry-card w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in duration-300">
         {safeSessionStorage.getItem("imsop:session-expired") && (
           <p role="status" className="p-4 text-sm">
             Your session expired. Sign in to return to your work.
@@ -145,30 +155,24 @@ export default function Login() {
           </p>
         )}
         <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 rounded bg-primary flex items-center justify-center ">
-              <BrainCircuit className="w-7 h-7 text-primary-foreground" />
-            </div>
+          <div className="entry-lockup">
+            <OnesaLockup size={30} />
           </div>
-          <SignInHeading className="text-2xl font-semibold">
-            Welcome to Smart Logistics
-          </SignInHeading>
+          <h1 className="text-2xl font-semibold">Keep every delivery on course</h1>
           <CardDescription className="text-muted-foreground">
-            Intelligent Multi-Cloud Supply Chain & Operations Platform
+            Shipments, orders and exceptions in one view.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <p
             role="status"
-            className="text-sm text-center text-muted-foreground"
+            className={
+              signInStatus
+                ? "text-sm text-center text-muted-foreground"
+                : "sr-only"
+            }
           >
-            {signInMode === "demo"
-              ? "Demo sign-in · Example data only"
-              : liveRequested
-                ? hostedWorkspace
-                  ? "Sign in to view live data."
-                  : "Sign in with your workspace account to view live data."
-                : "Live access requires an approved workspace."}
+            {signInStatus}
           </p>
           {signInMode === "demo" && (
             <Button
@@ -321,7 +325,7 @@ export default function Login() {
 
           <div className="text-center text-sm">
             <span className="text-muted-foreground">
-              Don't have an account?{" "}
+              New to Onesa Logistics?{" "}
             </span>
             <button
               disabled={isLoading || (hostedWorkspace && onesaEnabled === null)}
@@ -380,11 +384,24 @@ export default function Login() {
             </div>
           </details>}
 
-          <div className="mt-6 text-center text-xs text-muted-foreground">
-            <p>Your account is managed by Onesa and works across Onesa products.</p>
-          </div>
+          <details className="entry-help">
+            <summary>How sign-in works</summary>
+            <p>
+              One Onesa account signs you in to every Onesa product. New
+              accounts see live data once an administrator adds them to a
+              workspace.
+            </p>
+          </details>
         </CardContent>
       </Card>
+      {showPublicPreview && (
+        <PublicPreview
+          disabled={isLoading}
+          signIn={destination => void signInWithOnesa(false, destination)}
+        />
+      )}
+      </main>
+      <EntryFooter />
     </div>
   );
 }

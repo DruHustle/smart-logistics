@@ -1,4 +1,5 @@
 import { Link, useLocation } from "wouter";
+import { OnesaLockup } from "./OnesaLockup";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -7,7 +8,7 @@ import {
   LogOut,
   Settings,
   UserRound,
-  Truck,
+  Route,
   BarChart3,
   Boxes,
 } from "lucide-react";
@@ -28,16 +29,17 @@ import {
   DropdownMenuSeparator,
 } from "./ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
-import { useData } from "@/contexts/DataContext";
+import { useData, awaitingWorkspace } from "@/contexts/DataContext";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { routes, permitted, routeFor } from "@/lib/routes";
 import NotificationCenter from "./NotificationCenter";
 import { SectionNav, WorkspacePending } from "./Workspace";
 import { safeSessionStorage } from "@/lib/storage";
+import { onesaLinks } from "@/lib/portal-account";
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [path, navigate] = useLocation();
   const { user, logout } = useAuth();
-  const { mode, setMode, demoIdentity } = useData();
+  const { mode, setMode, demoIdentity, shipments } = useData();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const main = useRef<HTMLElement>(null);
@@ -48,12 +50,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     window.scrollTo(0, 0);
   };
   const current = routeFor(path);
+  // Data pages would only repeat "pending" in every panel; show one clear
+  // next-steps card instead. Assistant and account pages stay usable.
+  const pendingWorkspace = mode === "live" && awaitingWorkspace(shipments);
+  const pendingReplacesPage =
+    path.startsWith("/supply-chain/") ||
+    ["overview", "analytics", "recommendations"].includes(current?.id ?? "");
   useEffect(() => {
     if (open) focusAfterNavigation.current = true;
     setOpen(false);
     if (current?.group)
       setCollapsed(prior => ({ ...prior, [current.group]: false }));
-    document.title = `${current?.label ?? "Page"} | Smart Logistics`;
+    document.title = `${current?.label ?? "Page"} | Onesa Logistics`;
     const timer = setTimeout(() => {
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
@@ -63,17 +71,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navigation = (
     <>
       <Link href="/" className="brand" onClick={closeForNavigation}>
-        <span className="brand-mark">
-          <img
-            src={`${import.meta.env.BASE_URL}favicon.png`}
-            width="36"
-            height="36"
-            alt=""
-          />
-        </span>
-        <span>
-          Smart Logistics<small>OPERATIONS PLATFORM</small>
-        </span>
+        <OnesaLockup size={22} tone="onDark" />
       </Link>
       <nav aria-label="Main navigation" className="main-nav">
         {["Workspace", "Supply chain", "Insights", "Infrastructure"].map(
@@ -101,7 +99,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     >
                       <span>
                         {group === "Supply chain" ? (
-                          <Truck size={15} />
+                          <Route size={15} />
                         ) : group === "Insights" ? (
                           <BarChart3 size={15} />
                         ) : (
@@ -295,16 +293,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ref={main}
           className="main-content"
         >
-          <WorkspacePending />
-          {children}
+          {pendingWorkspace && pendingReplacesPage ? (
+            <WorkspacePending email={user?.email} full />
+          ) : (
+            <>
+              <WorkspacePending email={user?.email} />
+              {children}
+            </>
+          )}
         </main>
         <footer className="page-footer">
-          Smart Logistics <span>Supply chain & operations workspace</span>
+          <OnesaLockup size={18} />
           <span>
-            {mode === "demo"
-              ? "Demonstration environment"
-              : "Workspace operations"}
+            {mode === "demo" ? "Sample data" : "Keeping freight in motion"}
           </span>
+          <nav aria-label="Help and legal" className="page-footer-links">
+            <a href={onesaLinks.help}>Help</a>
+            <a href={onesaLinks.privacy}>Privacy</a>
+            <a href={onesaLinks.impressum} lang="de">
+              Impressum
+            </a>
+          </nav>
         </footer>
       </div>
     </div>
