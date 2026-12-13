@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 const revision = /^[a-f0-9]{40}$/;
@@ -58,7 +59,17 @@ export async function verifyApiRelease(origin, expected, options = {}) {
 }
 export async function verifyLiveRelease(origin, frontend, backend, options = {}) {
   assert(revision.test(frontend || ""), "An exact frontend revision is required");
-  const release = await json(origin, "/release.json", options);
+  let release = await json(origin, "/release.json", options);
+  // During promotion only the public alias may return an older release.
+  // Never retry transport errors or any API, readiness or access failure.
+  if (options.waitForAlias) {
+    for (let attempt = 1; attempt < 18 && release.frontendRevision !== frontend; attempt++) {
+      assert(typeof release.frontendRevision === "string" && revision.test(release.frontendRevision),
+        "The public alias returned an invalid frontend revision");
+      await options.waitForAlias(10_000);
+      release = await json(origin, "/release.json", options);
+    }
+  }
   assert.equal(release.frontendRevision, frontend, "The published frontend is a different revision");
   const api = await verifyApiRelease(origin, backend, options);
   return {
@@ -71,12 +82,12 @@ export async function verifyLiveRelease(origin, frontend, backend, options = {})
   };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [first, second, third] = process.argv.slice(2);
+  const [first, second, third, mode] = process.argv.slice(2);
   try {
     // Ordinary public/API checks deliberately do not read any bypass secret from the environment.
     const result = first === "--api-only"
       ? await verifyApiRelease(second, third)
-      : await verifyLiveRelease(first, second, third);
+      : await verifyLiveRelease(first, second, third, mode === "--wait-for-alias" ? { waitForAlias: delay } : {});
     console.log(JSON.stringify(result));
   } catch (error) {
     console.error(`Release verification failed: ${error.message}`);

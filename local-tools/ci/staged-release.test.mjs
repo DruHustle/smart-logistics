@@ -127,6 +127,55 @@ test('staged workflow scopes credentials, pins actions and checks before promoti
   assert(source.includes('deploy --prebuilt --prod --skip-domain'));
   assert(source.indexOf('node local-tools/ci/staged-release.mjs') < source.indexOf('vercel promote'));
   assert(source.indexOf('npm install --prefix') < source.indexOf('vercel pull'));
+  const publicCheck = source.indexOf('verify-live-release.mjs "$SMART_LOGISTICS_WEB_ORIGIN"');
+  assert(source.indexOf('vercel promote') < publicCheck, 'the public check follows promotion');
+  assert(source.slice(publicCheck).split('\n')[0].includes('--wait-for-alias'));
+  assert.equal(source.split('--wait-for-alias').length, 2, 'only the post-promotion public check waits');
   const actions = [...source.matchAll(/uses: ([^\s]+)/g)].map(match => match[1]);
   for (const action of actions) assert(action.startsWith('./') || /@[a-f0-9]{40}$/.test(action), action);
+});
+
+test('the public alias can lag twice before the exact frontend and backend are verified', async t => {
+  let reads = 0;
+  const waits = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.pathname === '/release.json' && ++reads < 3) return Response.json({ frontendRevision: 'b'.repeat(40) });
+    return route(url);
+  });
+  const result = await verifyLiveRelease(origin, sha, sha, { waitForAlias: ms => waits.push(ms) });
+  assert.equal(reads, 3);
+  assert.deepEqual(waits, [10000, 10000]);
+  assert.equal(result.frontend, sha);
+  assert.equal(result.anonymousAccess, 'rejected');
+});
+test('a permanently stale alias fails after 18 reads and a staged check fails on the first read', async t => {
+  let reads = 0;
+  let waits = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    reads++;
+    return Response.json({ frontendRevision: 'b'.repeat(40) });
+  });
+  await assert.rejects(verifyLiveRelease(origin, sha, sha, { waitForAlias: () => waits++ }), /different revision/);
+  assert.equal(reads, 18);
+  assert.equal(waits, 17);
+  await assert.rejects(verifyLiveRelease(origin, sha, sha), /different revision/);
+  assert.equal(reads, 19);
+});
+test('an alias wait cannot mask invalid metadata, transport, backend, readiness or access failures', async t => {
+  let mode;
+  let waits = 0;
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (mode === 'transport') throw new Error('offline');
+    if (mode === 'malformed') return Response.json({ frontendRevision: ['b'.repeat(40)] });
+    if (mode === 'backend' && url.pathname === '/version') return Response.json({ revision: 'b'.repeat(40) });
+    if (mode === 'health' && url.pathname === '/ready') return Response.json({ status: 'degraded' });
+    if (mode === 'access' && url.pathname.includes('shipments')) return Response.json({});
+    return route(url);
+  });
+  for (const [failure, expected] of [['transport', /offline/], ['malformed', /invalid frontend revision/],
+    ['backend', /installed backend revision differs/], ['health', /not ready/], ['access', /anonymous access/]]) {
+    mode = failure;
+    await assert.rejects(verifyLiveRelease(origin, sha, sha, { waitForAlias: () => waits++ }), expected);
+    assert.equal(waits, 0);
+  }
 });
