@@ -34,7 +34,7 @@ jobs:
           export PATH="$JAVA_HOME/bin:$PATH"
           npx --no-install expo prebuild --platform android --no-install
           cd android
-          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+          bash "$GITHUB_WORKSPACE/scripts/mobile_release/android-gradle.sh" ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
           apk=app/build/outputs/apk/release/app-release.apk
           test -s "$apk"
           unzip -l "$apk" | grep 'assets/index.android.bundle'
