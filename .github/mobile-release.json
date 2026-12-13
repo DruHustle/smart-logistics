@@ -3,7 +3,7 @@
   "repository": "DruHustle/smart-logistics",
   "mobilePath": "smart-logistics-frontend/mobile",
   "framework": "expo",
-  "appId": "eu.onesa.logistics",
+  "appId": "onesa.logistics",
   "scheme": "OnesaLogistics",
   "xcodeKind": "workspace",
   "xcodeContainer": "ios/OnesaLogistics.xcworkspace",

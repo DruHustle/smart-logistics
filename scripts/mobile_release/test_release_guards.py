@@ -19,6 +19,45 @@ import source_guard
 import upload
 
 
+class LogisticsIdentityTests(unittest.TestCase):
+    def test_store_identity_and_launchers_keep_the_registered_redirect_scheme(self):
+        config = release.load_config()
+        self.assertEqual(config["appId"], "onesa.logistics")
+        expo = json.loads((release.ROOT / config["mobilePath"] / "app.json").read_text())["expo"]
+        self.assertEqual(expo["name"], "Onesa Logistics")
+        self.assertEqual(expo["scheme"], "eu.onesa.logistics")
+        self.assertEqual(release.source_version(config), expo["version"])
+        workflow = (release.ROOT / ".github/workflows/operator-native.yml").read_text()
+        self.assertIn("adb shell am start -W -n onesa.logistics/.MainActivity", workflow)
+        self.assertIn("adb shell pidof onesa.logistics", workflow)
+        self.assertIn('xcrun simctl launch "$phone" onesa.logistics', workflow)
+
+    def test_other_packages_cannot_replace_the_approved_app(self):
+        config = release.load_config()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".github").mkdir()
+            for wrong in ("eu.onesa.logistics", "onesa.factory", "onesa.logistics.beta", ""):
+                with self.subTest(wrong=wrong):
+                    (root / ".github/mobile-release.json").write_text(json.dumps({**config, "appId": wrong}))
+                    with self.assertRaisesRegex(ValueError, "onesa.logistics"):
+                        release.load_config(root)
+
+    def test_either_platform_drifting_stops_release(self):
+        config = release.load_config()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = root / config["mobilePath"] / "app.json"
+            app.parent.mkdir(parents=True)
+            for platform, key in (("ios", "bundleIdentifier"), ("android", "package")):
+                with self.subTest(platform=platform):
+                    data = json.loads((release.ROOT / config["mobilePath"] / "app.json").read_text())
+                    data["expo"][platform][key] = "onesa.other"
+                    app.write_text(json.dumps(data))
+                    with self.assertRaisesRegex(ValueError, "Expo identifiers"):
+                        release.source_version(config, root)
+
+
 class SourceGuardTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

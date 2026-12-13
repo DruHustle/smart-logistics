@@ -63,11 +63,13 @@ the artifact digest; the previous unconditional dirty-tree exception is absent.
 
 ## Store identity
 
-Store builds use the permanent identifier `eu.onesa.logistics` on both platforms: the
-iOS bundle ID and the Android `applicationId`. A store identifier cannot change
-after its first upload. Create the App Store Connect record and the Google Play app
-for `eu.onesa.logistics`, both named **Onesa Logistics**, which matches the on-device
-display name in `app.json`.
+Use **Onesa Logistics** as the store and launcher name. Set the iOS bundle ID
+and Android application ID to `onesa.logistics`. Verify each store record and
+signing profile against that identifier before the first upload. A draft for
+another package cannot accept this build.
+
+Keep the registered `eu.onesa.logistics` URL scheme for existing sign-in,
+registration and record links. The API origin remains `https://logistics.onesa.eu`.
 
 See `.github/mobile-release.json` for this product's package, Xcode target and app ID.
 A mismatched package, version, signing certificate, Apple team or provisioning

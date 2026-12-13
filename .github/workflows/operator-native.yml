@@ -61,9 +61,9 @@ jobs:
           disable-animations: true
           script: |
             adb install "$RUNNER_TEMP/SmartLogistics-qualification.apk"
-            adb shell am start -W -n eu.onesa.logistics/.MainActivity
+            adb shell am start -W -n onesa.logistics/.MainActivity
             sleep 5
-            adb shell pidof eu.onesa.logistics
+            adb shell pidof onesa.logistics
             adb shell uiautomator dump /sdcard/operator-window.xml
             adb shell cat /sdcard/operator-window.xml | grep -Ei '(text|content-desc)="Sign in"'
             adb shell cat /sdcard/operator-window.xml | grep -i 'Explore Onesa Logistics'
@@ -91,7 +91,7 @@ jobs:
           app="$RUNNER_TEMP/operator-build/Build/Products/Release-iphonesimulator/$scheme.app"
           test -s "$app/main.jsbundle"
           xcrun simctl install "$phone" "$app"
-          xcrun simctl launch "$phone" eu.onesa.logistics
+          xcrun simctl launch "$phone" onesa.logistics
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/SmartLogistics-simulator.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
