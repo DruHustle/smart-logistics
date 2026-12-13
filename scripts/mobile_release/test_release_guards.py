@@ -19,6 +19,45 @@ import source_guard
 import upload
 
 
+class LogisticsIdentityTests(unittest.TestCase):
+    def test_store_identity_and_launchers_keep_the_registered_redirect_scheme(self):
+        config = release.load_config()
+        self.assertEqual(config["appId"], "onesa.logistics")
+        expo = json.loads((release.ROOT / config["mobilePath"] / "app.json").read_text())["expo"]
+        self.assertEqual(expo["name"], "Onesa Logistics")
+        self.assertEqual(expo["scheme"], "eu.onesa.logistics")
+        self.assertEqual(release.source_version(config), expo["version"])
+        workflow = (release.ROOT / ".github/workflows/operator-native.yml").read_text()
+        self.assertIn("adb shell am start -W -n onesa.logistics/.MainActivity", workflow)
+        self.assertIn("adb shell pidof onesa.logistics", workflow)
+        self.assertIn('xcrun simctl launch "$phone" onesa.logistics', workflow)
+
+    def test_other_packages_cannot_replace_the_approved_app(self):
+        config = release.load_config()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".github").mkdir()
+            for wrong in ("eu.onesa.logistics", "onesa.factory", "onesa.logistics.beta", ""):
+                with self.subTest(wrong=wrong):
+                    (root / ".github/mobile-release.json").write_text(json.dumps({**config, "appId": wrong}))
+                    with self.assertRaisesRegex(ValueError, "onesa.logistics"):
+                        release.load_config(root)
+
+    def test_either_platform_drifting_stops_release(self):
+        config = release.load_config()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = root / config["mobilePath"] / "app.json"
+            app.parent.mkdir(parents=True)
+            for platform, key in (("ios", "bundleIdentifier"), ("android", "package")):
+                with self.subTest(platform=platform):
+                    data = json.loads((release.ROOT / config["mobilePath"] / "app.json").read_text())
+                    data["expo"][platform][key] = "onesa.other"
+                    app.write_text(json.dumps(data))
+                    with self.assertRaisesRegex(ValueError, "Expo identifiers"):
+                        release.source_version(config, root)
+
+
 class SourceGuardTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -316,6 +355,58 @@ class ReleaseWorkflowCredentialBoundaryTests(unittest.TestCase):
     def step_condition(step):
         return next(line.strip()[4:] for line in step.splitlines() if line.strip().startswith("if: "))
 
+    def test_default_validation_cannot_sign_or_publish(self):
+        header, jobs = self.workflow_jobs()
+        self.assertIn("default: validate", header)
+        self.assertEqual(header.split("      platform:", 1)[0].count("required: false"), 2)
+        self.assertEqual(set(jobs), {"qualify", "android", "ios"})
+        self.assertIn("build.sh quality", jobs["qualify"])
+        self.assertIn("inputs.platform != 'validate'", jobs["qualify"])
+        self.assertNotIn("secrets.", jobs["qualify"])
+        self.assertNotIn("environment: mobile-internal", jobs["qualify"])
+        validation = next(step for step in jobs["qualify"].split("\n      - ")[1:] if "Confirm validation checkout" in step)
+        self.assertTrue(self.condition(self.step_condition(validation), **{"inputs.platform": "validate"}))
+        for target in ("android", "ios"):
+            job = jobs[target].split("    steps:\n", 1)[0]
+            self.assertIn("needs: qualify", job)
+            self.assertIn("environment: mobile-internal", job)
+            condition = self.step_condition(job)
+            for choice in ("validate", "", "other"):
+                self.assertFalse(self.condition(condition, **{"inputs.platform": choice}))
+            for choice in (target, "both"):
+                self.assertTrue(self.condition(condition, **{"inputs.platform": choice}))
+                for invalid in ({"github.ref": "refs/heads/topic"}, {"github.event_name": "push"},
+                                {"github.repository": "DruHustle/other"}):
+                    self.assertFalse(self.condition(condition, **{"inputs.platform": choice, **invalid}))
+
+    def test_validation_checks_supplied_revision_and_native_jobs_cover_main(self):
+        native = (release.ROOT / ".github/workflows/operator-native.yml").read_text()
+        trigger = native.split("  push:", 1)[1].split("  pull_request:", 1)[0]
+        self.assertIn("main", trigger)
+        self.assertNotIn("paths:", trigger)
+        _, jobs = self.workflow_jobs()
+        step = next(step for step in jobs["qualify"].split("\n      - ")[1:] if "Confirm validation checkout" in step)
+        script = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        sha = "a" * 40
+        for actual, expected, accepted in ((sha, "", True), (sha, sha, True),
+                                            (sha, "b" * 40, False), ("b" * 40, "", False)):
+            with self.subTest(actual=actual, expected=expected):
+                command = 'git() { echo "$ACTUAL_SHA"; }\n' + script
+                result = subprocess.run(["bash", "-ec", command], env={"EXPECTED_SHA": expected, "GITHUB_SHA": sha,
+                                        "ACTUAL_SHA": actual}, capture_output=True, timeout=5)
+                self.assertEqual(result.returncode == 0, accepted)
+
+    def test_unsigned_release_is_configured_before_android_dsl_lock(self):
+        script = (release.ROOT / "scripts/mobile_release/build.sh").read_text()
+        init = script.split("<<'GRADLE'\n", 1)[1].split("\nGRADLE", 1)[0]
+        early, late = init.split("gradle.projectsEvaluated")
+        for marker in ("gradle.parent == null", "gradle.beforeProject", "p.path == ':app'",
+                       "withPlugin('com.android.application')", "finalizeDsl",
+                       "getByName('release').signingConfig = null"):
+            self.assertIn(marker, early)
+        self.assertNotIn("signingConfig", late)
+        self.assertIn("throw new GradleException", late)
+
     def test_google_oidc_is_android_only_and_follows_reviewed_prepared_source(self):
         header, jobs = self.workflow_jobs()
         android = jobs["android"]
@@ -338,8 +429,8 @@ class ReleaseWorkflowCredentialBoundaryTests(unittest.TestCase):
 
     def test_console_dispatch_keeps_main_gates_and_cannot_select_google_oauth_or_upload(self):
         header, jobs = self.workflow_jobs()
-        self.assertIn("options: [both, android, ios, android-console]", header)
-        self.assertIn("default: both", header)
+        self.assertIn("options: [validate, both, android, ios, android-console]", header)
+        self.assertIn("default: validate", header)
         android = jobs["android"]
         self.assertIn("environment: mobile-internal", android)
         job_condition = self.step_condition(android.split("    steps:\n", 1)[0])
@@ -349,7 +440,7 @@ class ReleaseWorkflowCredentialBoundaryTests(unittest.TestCase):
         full_preflight = next(step for step in steps if step.rstrip().endswith("release.py preflight --platform android"))
         console_preflight = next(step for step in steps if "release.py preflight --platform android --signing-only" in step)
         self.assertNotIn("GOOGLE_", console_preflight)
-        for platform in ("both", "android", "ios", "android-console", "unknown"):
+        for platform in ("both", "android", "ios", "android-console", "validate", "unknown"):
             selected = {"inputs.platform": platform}
             with self.subTest(platform=platform):
                 self.assertEqual(self.condition(job_condition, **selected), platform in {"both", "android", "android-console"})

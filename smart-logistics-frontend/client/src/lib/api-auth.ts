@@ -10,6 +10,8 @@ const API_BASE = API_ORIGIN;
 // The wrapper already provides a memory fallback when browser storage is blocked.
 const getStorage = () => safeLocalStorage;
 
+class MissingSessionRoute extends Error {}
+
 export function browserLogoutDestination(value: unknown, origin: string): string | null {
   if (typeof value !== "string") return null;
   try {
@@ -47,10 +49,12 @@ export class ApiAuthService implements IAuthService {
         )
       )
         window.dispatchEvent(new Event("imsop:session-expired"));
-      if (!res.ok)
-        throw new Error(
-          (await res.json().catch(() => ({}))).error || "API failed"
-        );
+      if (!res.ok) {
+        const message = (await res.json().catch(() => null))?.error;
+        if (path === "/api/auth/session-state" && res.status === 404 && message === "Not found")
+          throw new MissingSessionRoute(message);
+        throw new Error(message || "API failed");
+      }
       if (res.status === 204) return {};
       if (
         !(res.headers?.get("Content-Type") ?? "application/json").includes(
@@ -138,7 +142,12 @@ export class ApiAuthService implements IAuthService {
     if (t?.startsWith("mock_")) return { success: false };
     try {
       const sessionPath = hostedWorkspace ? "/api/auth/session-state" : "/api/auth/me";
-      const { user } = await this.fetchApi(sessionPath);
+      const { user } = await this.fetchApi(sessionPath).catch(error => {
+        // Older API releases lack session-state. Only their route-level 404
+        // permits the authenticated profile read. Denials stay authoritative.
+        if (error instanceof MissingSessionRoute) return this.fetchApi("/api/auth/me");
+        throw error;
+      });
       return user ? { success: true, user } : { success: false };
     } catch {
       return { success: false };

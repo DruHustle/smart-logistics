@@ -2,11 +2,25 @@
 
 The repository owns `.github/workflows/mobile-internal-release.yml` and its local
 `scripts/mobile_release/` implementation. Pull requests run credential-free native
-source and release-contract checks. Publication is an explicit `workflow_dispatch`
+source and release-contract checks.
+
+## Check a build without publishing
+
+Open **Actions → Internal mobile store release → Run workflow**. Leave the
+platform set to `validate` and the build number blank. The job checks the
+selected commit, runs release contract tests, installs locked dependencies and
+tests and type-checks the native app. Supply an optional full source SHA to
+require that exact checkout. Validation uses no store credentials and creates
+no signed artifact. Check Android and iOS compilation in the separate native
+workflow before releasing.
+
+## Prepare or publish a signed build
+
+Choose a signed destination explicitly through `workflow_dispatch`
 on **current main**, with the exact reviewed `source_sha`, a deliberately chosen
 unused positive `build_number`, and `android`, `ios`, `both` or `android-console`.
 
-For `android` or `both`, an authorized operator must inspect this app's Google
+For `android`, `android-console` or `both`, an authorized operator must inspect this app's Google
 Play Console Publishing overview immediately before dispatch. Confirm there are
 no unrelated changes ready to send for review and no concurrent Console/API writer.
 Set `play_console_reviewed=true` only after that fresh observation. The input
@@ -49,11 +63,13 @@ the artifact digest; the previous unconditional dirty-tree exception is absent.
 
 ## Store identity
 
-Store builds use the permanent identifier `eu.onesa.logistics` on both platforms: the
-iOS bundle ID and the Android `applicationId`. A store identifier cannot change
-after its first upload. Create the App Store Connect record and the Google Play app
-for `eu.onesa.logistics`, both named **Onesa Logistics**, which matches the on-device
-display name in `app.json`.
+Use **Onesa Logistics** as the store and launcher name. Set the iOS bundle ID
+and Android application ID to `onesa.logistics`. Verify each store record and
+signing profile against that identifier before the first upload. A draft for
+another package cannot accept this build.
+
+Keep the registered `eu.onesa.logistics` URL scheme for existing sign-in,
+registration and record links. The API origin remains `https://logistics.onesa.eu`.
 
 See `.github/mobile-release.json` for this product's package, Xcode target and app ID.
 A mismatched package, version, signing certificate, Apple team or provisioning

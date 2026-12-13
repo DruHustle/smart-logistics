@@ -16,18 +16,18 @@ on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: Exact reviewed current-main commit (40 lowercase hex characters)
+        description: Reviewed main SHA (40 lowercase hex characters, optional for validation)
         type: string
-        required: true
+        required: false
       build_number:
-        description: Explicit unused positive store build counter; marketing version stays in source
+        description: Unused positive store build number (leave blank for validation)
         type: string
-        required: true
+        required: false
       platform:
-        description: Internal destination; android-console prepares the first Play Console upload without publishing
+        description: Validate without credentials or choose a signed internal destination
         type: choice
-        options: [both, android, ios, android-console]
-        default: both
+        options: [validate, both, android, ios, android-console]
+        default: validate
         required: true
       play_console_reviewed:
         description: Play Console checked for this dispatch; no unrelated ready-for-review changes or concurrent writers
@@ -43,7 +43,6 @@ concurrency:
 env:
   CI: '1'
   EXPO_NO_TELEMETRY: '1'
-
 jobs:
   qualify:
     name: Native source and release contract
@@ -69,8 +68,19 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.22.1'
+      - name: Confirm validation checkout
+        if: github.event_name == 'workflow_dispatch' && inputs.platform == 'validate'
+        env:
+          EXPECTED_SHA: ${{ inputs.source_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ -n "$EXPECTED_SHA" && "$EXPECTED_SHA" != "$GITHUB_SHA" ]]; then
+            echo 'Validation checkout differs from the selected source SHA.' >&2
+            exit 1
+          fi
+          echo "Validating $GITHUB_SHA without store credentials or publication."
       - name: Verify reviewed dispatch source
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.platform != 'validate'
         env:
           RELEASE_SOURCE_SHA: ${{ inputs.source_sha }}
           RELEASE_BUILD_NUMBER: ${{ inputs.build_number }}
