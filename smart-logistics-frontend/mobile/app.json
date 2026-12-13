@@ -10,11 +10,16 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "onesa.logistics"
+      "package": "onesa.logistics",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#077384"
+      }
     },
     "plugins": [
       "expo-secure-store",
       "expo-web-browser"
-    ]
+    ],
+    "icon": "./assets/icon.png"
   }
 }
