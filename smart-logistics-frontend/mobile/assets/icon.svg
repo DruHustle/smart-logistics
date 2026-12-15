@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <title>Onesa Logistics</title>
+  <rect width="128" height="128" fill="#063E51"/>
+  <defs><linearGradient id="inklogistics" gradientUnits="userSpaceOnUse" x1="45" y1="30" x2="79" y2="98">
+    <stop stop-color="#89FFF2"/><stop offset="1" stop-color="#38E5D5"/>
+  </linearGradient></defs>
+  <g fill="url(#inklogistics)">
+    <path d="M45 47L69 33.5Q72 32 75 33.5L99 47L72 62Z"/>
+  <path d="M75 67L101 52V77Q101 80 98 82L75 95Z"/>
+  <path d="M43 52L69 67V95L45 81H36A4.5 4.5 0 0 1 36 72H51L54 66H30A4.5 4.5 0 0 1 30 57H43Z"/>
+  </g>
+</svg>

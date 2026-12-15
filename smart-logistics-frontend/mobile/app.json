@@ -12,8 +12,8 @@
     "android": {
       "package": "onesa.logistics",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#077384"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#063E51"
       }
     },
     "plugins": [
