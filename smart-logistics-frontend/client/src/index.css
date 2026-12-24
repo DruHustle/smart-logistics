@@ -1696,7 +1696,7 @@ fieldset.shipment-card, section.shipment-card { display: grid; gap: 12px; }
 .entry-visual { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 2rem; padding: clamp(1.25rem, 4vw, 3.5rem); background: var(--opening-ink); color: var(--opening-text); }
 .entry-art { position: absolute; inset: 0; z-index: -2; }
 .entry-art img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; }
-.entry-visual::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(color-mix(in srgb, var(--opening-ink) 82%, transparent), color-mix(in srgb, var(--opening-ink) 40%, transparent) 7rem, transparent 14rem), linear-gradient(transparent 48%, color-mix(in srgb, var(--opening-ink) 72%, transparent) 70%, var(--opening-ink) 92%); }
+.entry-visual::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(color-mix(in srgb, var(--opening-ink) 90%, transparent), color-mix(in srgb, var(--opening-ink) 72%, transparent) 7rem, transparent 15rem), linear-gradient(transparent 48%, color-mix(in srgb, var(--opening-ink) 72%, transparent) 70%, var(--opening-ink) 92%); }
 .entry-visual-title { max-width: 11ch; font-size: clamp(2.5rem, 4.4vw, 4.25rem); font-weight: 700; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
 .entry-visual-title + p { max-width: 28rem; margin-top: 1rem; color: var(--opening-soft); font-size: 1.125rem; }
 .entry-form { align-self: center; justify-self: center; display: grid; gap: 1.25rem; width: 100%; max-width: 30rem; padding: clamp(1.5rem, 4vw, 3rem); }
