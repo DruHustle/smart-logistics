@@ -1,12 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { OnesaLockup } from "@/components/OnesaLockup";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { EntrySplit } from "@/components/Opening";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Lock, Mail, User, Eye, EyeOff } from "lucide-react";
@@ -14,8 +7,11 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useLocation, Link } from "wouter";
-import { hostedWorkspace, identityRegistration, rememberRegistration } from "@/lib/portal-account";
-import { EntryFooter } from "@/components/EntryFooter";
+import {
+  hostedWorkspace,
+  identityRegistration,
+  rememberRegistration,
+} from "@/lib/portal-account";
 
 export default function Register() {
   const { register } = useAuth();
@@ -45,153 +41,112 @@ export default function Register() {
     }
   };
 
-  if (hostedWorkspace) return (
-    <div className="entry-page entry-page-plain">
-      <main className="entry-main">
-        <Card className="entry-card w-full">
-          <CardHeader className="space-y-2">
-            <div className="entry-lockup">
-              <OnesaLockup size={28} />
-            </div>
-            <h1 className="text-2xl font-semibold">Get on board with Onesa Logistics</h1>
-            <CardDescription>Three steps to your team's workspace.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ol className="entry-steps">
-              <li>Create your Onesa account, or use the one you already have.</li>
-              <li>Tell your Onesa Logistics administrator the email you used.</li>
-              <li>Sign in again once they add you. You can explore sample data while you wait.</li>
-            </ol>
-            <div className="space-y-3">
-              <Button asChild className="w-full">
-                <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
-              </Button>
-              <Button asChild variant="outline" className="w-full">
-                <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
-              </Button>
-              <Button asChild variant="ghost" className="w-full"><Link href="/login">Back to sign in</Link></Button>
-            </div>
-          </CardContent>
-        </Card>
-      </main>
-      <EntryFooter />
-    </div>
-  );
+  if (hostedWorkspace)
+    return (
+      <EntrySplit>
+        <h1>Get on board with Onesa Logistics</h1>
+        <p>Three steps to your team's workspace.</p>
+        <ol className="entry-steps">
+          <li>Create your Onesa account, or use the one you already have.</li>
+          <li>Tell your Onesa Logistics administrator the email you used.</li>
+          <li>
+            Sign in again once they add you. You can explore sample data while
+            you wait.
+          </li>
+        </ol>
+        <div className="entry-actions">
+          <Button asChild className="entry-submit">
+            <a href={identityRegistration("user")} onClick={rememberRegistration}>
+              Sign up
+            </a>
+          </Button>
+          <Button asChild variant="outline" className="entry-submit">
+            <a
+              href={identityRegistration("admin")}
+              onClick={rememberRegistration}
+            >
+              Request administrator access
+            </a>
+          </Button>
+          <Button asChild variant="ghost" className="entry-submit">
+            <Link href="/login">Back to sign in</Link>
+          </Button>
+        </div>
+      </EntrySplit>
+    );
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
-      <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
-        <CardHeader className="space-y-1 text-center">
-          <div className="entry-lockup">
-            <OnesaLockup size={28} />
+    <EntrySplit>
+      <h1>Create an Account</h1>
+      <form onSubmit={handleRegister}>
+        <div className="entry-field">
+          <Label htmlFor="name">Full name</Label>
+          <div className="relative">
+            <User className="entry-field-icon" aria-hidden="true" />
+            <Input
+              id="name"
+              autoComplete="name"
+              type="text"
+              placeholder="Enter your full name"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              className="h-12 pl-10"
+              required
+            />
           </div>
-          <h1 className="text-2xl font-display font-bold tracking-wide">
-            Create an Account
-          </h1>
-          <CardDescription className="text-muted-foreground">
-            Join the teams who keep goods on the move
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <p
-            id="password-policy"
-            className="text-sm text-muted-foreground mb-4"
-          >
-            Use 12–128 characters for your password.
-          </p>
-          <form onSubmit={handleRegister} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="name"
-                  autoComplete="name"
-                  type="text"
-                  placeholder="Enter your full name"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  className="pl-10 bg-background/50 border-border"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  className="pl-10 bg-background/50 border-border"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="password"
-                  minLength={12}
-                  maxLength={128}
-                  aria-describedby="password-policy"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Create a password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  className="h-11 pl-10 pr-12 bg-background/50 border-border"
-                  required
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-primary hover:bg-primary/80 text-primary-foreground "
+        </div>
+        <div className="entry-field">
+          <Label htmlFor="email">Email</Label>
+          <div className="relative">
+            <Mail className="entry-field-icon" aria-hidden="true" />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              className="h-12 pl-10"
+              required
+            />
+          </div>
+        </div>
+        <div className="entry-field">
+          <Label htmlFor="password">Password</Label>
+          <div className="relative">
+            <Lock className="entry-field-icon" aria-hidden="true" />
+            <Input
+              id="password"
+              minLength={12}
+              maxLength={128}
+              aria-describedby="password-policy"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Create a password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className="h-12 pl-10 pr-12"
+              required
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(!showPassword)}
+              className="entry-reveal"
             >
-              {isLoading ? "Creating account..." : "Sign Up"}
-            </Button>
-          </form>
-
-          <div className="text-center text-sm">
-            <span className="text-muted-foreground">
-              Already have an account?{" "}
-            </span>
-            <Link href="/login">
-              <a className="text-primary hover:underline font-semibold">
-                Sign In
-              </a>
-            </Link>
+              {showPassword ? <EyeOff /> : <Eye />}
+            </button>
           </div>
-
-          <div className="mt-6 text-center text-xs text-muted-foreground">
-            <p>Keeping freight in motion.</p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+          <p id="password-policy">Use 12–128 characters for your password.</p>
+        </div>
+        <Button type="submit" disabled={isLoading} className="entry-submit">
+          {isLoading ? "Creating account..." : "Sign up"}
+        </Button>
+      </form>
+      <p className="entry-alternative">
+        Already have an account? <Link href="/login">Sign in</Link>
+      </p>
+    </EntrySplit>
   );
 }

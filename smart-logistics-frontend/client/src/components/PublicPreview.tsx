@@ -1,56 +1,55 @@
-import { useState } from "react";
-import {
-  LayoutDashboard,
-  Truck,
-  ShoppingBag,
-  BarChart3,
-  ClipboardCheck,
-  MessageSquare,
-} from "lucide-react";
+import { useState, type Ref } from "react";
 import { demoShipments } from "@/lib/demo-data";
 
+const images = `${import.meta.env.BASE_URL}images/`;
 const trackingRoute = "#/supply-chain/shipments";
 const features = [
   {
     label: "The whole operation at a glance",
     area: "operational overview",
     route: "#/",
-    icon: LayoutDashboard,
+    image: "overview",
+    alt: "The Onesa Logistics overview with sample data: shipment counts, shipments that need attention and pending orders.",
     description: "Shipments, orders and exceptions together.",
   },
   {
     label: "Eyes on every load",
     area: "shipment tracking",
     route: trackingRoute,
-    icon: Truck,
+    image: "shipments",
+    alt: "The shipment list with sample data: each load with its tracking number, route, arrival time and status.",
     description: "Dispatches, progress and exceptions.",
   },
   {
     label: "Orders that keep flowing",
     area: "order management",
     route: "#/supply-chain/orders",
-    icon: ShoppingBag,
+    image: "orders",
+    alt: "The orders page with sample data: how many orders are pending, processing and completed.",
     description: "Fulfilment, purchase orders and receipts.",
   },
   {
     label: "Patterns worth acting on",
     area: "logistics analytics",
     route: "#/insights/analytics",
-    icon: BarChart3,
-    description: "Activity by status and transport mode.",
+    image: "analytics",
+    alt: "The analytics page with sample data: shipments in scope, deliveries and on-time deliveries above a carrier comparison.",
+    description: "Activity by carrier, status and date.",
   },
   {
     label: "Exceptions, resolved on record",
     area: "exception review",
     route: "#/insights/recommendations",
-    icon: ClipboardCheck,
+    image: "review",
+    alt: "The exception review page with sample data: one exception and one delayed shipment, in the proposed review order.",
     description: "Assign, resolve and record follow-up.",
   },
   {
     label: "Answers when you need them",
     area: "logistics assistant",
     route: "#/insights/assistant",
-    icon: MessageSquare,
+    image: "assistant",
+    alt: "The assistant listing two sample shipments that need attention, with a link to each record.",
     description: "Ask about the shipments you can see.",
   },
 ];
@@ -60,9 +59,11 @@ const shipmentStatuses = Array.from(
 ).sort();
 
 export default function PublicPreview({
+  ref,
   disabled,
   signIn,
 }: {
+  ref?: Ref<HTMLElement>;
   disabled: boolean;
   signIn: (destination: string) => void;
 }) {
@@ -75,85 +76,110 @@ export default function PublicPreview({
     : trackingRoute;
 
   return (
-    <section aria-labelledby="logistics-preview" className="entry-preview glass-panel relative z-10 rounded-xl border">
-      <div className="space-y-1">
-        <h2 id="logistics-preview" className="text-lg font-semibold">
-          Made for freight teams
-        </h2>
-      </div>
-      <figure className="entry-shot">
-        <img
-          src={`${import.meta.env.BASE_URL}images/preview-overview.webp`}
-          width={1120}
-          height={700}
-          loading="lazy"
-          decoding="async"
-          alt="The Onesa Logistics overview with sample data: shipment counts, shipments needing attention, pending orders, an activity chart and a map of reported positions."
-        />
-      </figure>
+    <section
+      ref={ref}
+      tabIndex={-1}
+      aria-labelledby="logistics-preview"
+      className="entry-preview"
+    >
+      <header>
+        <h2 id="logistics-preview">Made for freight teams</h2>
+        <p>Real screens, filled with sample data.</p>
+      </header>
       <ul className="entry-features">
-        {features.map(({ icon: Icon, ...feature }) => (
+        {features.map(feature => (
           <li key={feature.route}>
-            <span className="entry-feature-icon" aria-hidden="true">
-              <Icon size={20} />
-            </span>
+            <picture>
+              <source
+                media="(max-width: 47.99rem)"
+                srcSet={`${images}preview-${feature.image}-phone.webp`}
+                width={780}
+                height={976}
+              />
+              <img
+                src={`${images}preview-${feature.image}.webp`}
+                width={1440}
+                height={900}
+                loading="lazy"
+                decoding="async"
+                alt={feature.alt}
+              />
+            </picture>
             <div>
               <h3>{feature.label}</h3>
               <p>{feature.description}</p>
               <button
                 type="button"
-                className="entry-feature-link"
                 disabled={disabled}
-                onClick={() => signIn(feature.route === trackingRoute ? trackingDestination : feature.route)}
+                onClick={() =>
+                  signIn(
+                    feature.route === trackingRoute
+                      ? trackingDestination
+                      : feature.route
+                  )
+                }
               >
-                Sign in to open<span className="sr-only"> {feature.area}</span> →
+                Sign in to open<span className="sr-only"> {feature.area}</span>
               </button>
             </div>
           </li>
         ))}
       </ul>
-      <details className="entry-sample">
-        <summary>Explore with sample data</summary>
-        <div className="mt-3 space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Pick a status. It carries over after sign-in.
-          </p>
-          <label className="flex flex-wrap items-center gap-2 text-sm" htmlFor="preview-status">
+      <div className="entry-more">
+        <details>
+          <summary>Explore with sample data</summary>
+          <p>Pick a status. It carries over after sign-in.</p>
+          <label htmlFor="preview-status">
             Shipment status
             <select
               id="preview-status"
-              className="rounded-md border bg-background p-2"
               value={status}
               onChange={event => setStatus(event.target.value)}
             >
               <option value="">All statuses</option>
-              {shipmentStatuses.map(value => <option key={value}>{value}</option>)}
+              {shipmentStatuses.map(value => (
+                <option key={value}>{value}</option>
+              ))}
             </select>
           </label>
-          <p role="status" className="text-sm">{shipments.length} sample shipments</p>
-          <div className="overflow-auto" tabIndex={0} role="region" aria-label="Sample shipments">
-            <table className="w-full text-left text-sm">
+          <p role="status">{shipments.length} sample shipments</p>
+          <div
+            className="entry-table"
+            tabIndex={0}
+            role="region"
+            aria-label="Sample shipments"
+          >
+            <table>
               <caption className="sr-only">Sample shipment tracking</caption>
               <thead>
                 <tr>
-                  <th scope="col" className="p-2">Shipment</th>
-                  <th scope="col" className="p-2">Route</th>
-                  <th scope="col" className="p-2">Status</th>
+                  <th scope="col">Shipment</th>
+                  <th scope="col">Route</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {shipments.map(shipment => (
-                  <tr className="border-t" key={shipment.id}>
-                    <th scope="row" className="p-2 font-medium">{shipment.trackingNumber}</th>
-                    <td className="p-2">{shipment.origin} → {shipment.destination}</td>
-                    <td className="p-2">{shipment.status}</td>
+                  <tr key={shipment.id}>
+                    <th scope="row">{shipment.trackingNumber}</th>
+                    <td>
+                      {shipment.origin} → {shipment.destination}
+                    </td>
+                    <td>{shipment.status}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
-      </details>
+        </details>
+        <details>
+          <summary>How sign-in works</summary>
+          <p>
+            One Onesa account signs you in to every Onesa product. New accounts
+            see live data once an administrator adds them to a workspace.
+          </p>
+        </details>
+      </div>
     </section>
   );
 }
