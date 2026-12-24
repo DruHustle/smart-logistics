@@ -1,7 +1,19 @@
 import { useState, useEffect, useRef } from "react";
-import { View, Text, Button, TextInput } from "react-native";
+import { View } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { request } from "./api";
+import { dateTime, sentence, units } from "./format";
+import {
+  Action,
+  Body,
+  Card,
+  Entries,
+  Field,
+  Heading,
+  Loading,
+  Row,
+  styles,
+} from "./ui";
 
 type Stock = {
   id: string;
@@ -44,6 +56,7 @@ export function ShipmentStock({
   const [open, setOpen] = useState(false),
     [page, setPage] = useState(0),
     [data, setData] = useState<Snapshot | null>(null),
+    [failed, setFailed] = useState(false),
     [refresh, setRefresh] = useState(0);
   const [stock, setStock] = useState(""),
     [quantity, setQuantity] = useState(""),
@@ -72,6 +85,7 @@ export function ShipmentStock({
     if (!open) return;
     let current = true;
     setData(null);
+    setFailed(false);
     request(session, path + "?offset=" + page * 50)
       .then((result: Snapshot) => {
         if (current) {
@@ -80,12 +94,19 @@ export function ShipmentStock({
         }
       })
       .catch((error: Error) => {
-        if (current) setMessage(error.message);
+        if (!current) return;
+        setFailed(true);
+        setMessage(error.message);
       });
     return () => {
       current = false;
     };
   }, [open, page, refresh, shipment, session]);
+  // Stock outside the loaded page keeps its reference so it can still be found.
+  const itemName = (id: string) => {
+    const item = data?.stock.find(s => s.id === id);
+    return item ? item.product + ", " + item.warehouse : id;
+  };
   function choose(id: string, next: string, count = "") {
     setStock(id);
     setAction(next);
@@ -139,57 +160,64 @@ export function ShipmentStock({
   }
 
   return (
-    <View style={{ gap: 8 }}>
-      <Text accessibilityLiveRegion="polite">
-        Operational fulfillment: {operationalStatus}
-      </Text>
-      <Button
-        title={open ? "Close shipment stock" : "Shipment stock and handover"}
-        onPress={() => setOpen(!open)}
-      />
-      {open && (
-        <>
-          <Text accessibilityRole="header">Shipment stock movements</Text>
-          {data?.stock.map(s => (
-            <Button
-              key={s.id}
-              title={
-                s.product +
-                " · " +
-                s.warehouse +
-                " · " +
-                s.available +
-                " available"
-              }
-              onPress={() => choose(s.id, "reserve")}
-            />
-          ))}
-          {page > 0 && (
-            <Button
-              title="Previous warehouse stock"
-              onPress={() => setPage(page - 1)}
-            />
-          )}
-          {data?.hasMore && (
-            <Button
-              title="More warehouse stock"
-              onPress={() => setPage(page + 1)}
-            />
+    <Card>
+      <Heading level={3}>Warehouse stock</Heading>
+      <Body muted live>
+        Operational fulfillment: {sentence(operationalStatus)}
+      </Body>
+      {!open ? (
+        <Action
+          title="Shipment stock and handover"
+          onPress={() => setOpen(true)}
+        />
+      ) : (
+        <View style={styles.section}>
+          {!data && !failed && <Loading label="Loading warehouse stock" />}
+          {data && (
+            <View style={styles.group}>
+              <Body muted>
+                {data.stock.length
+                  ? "Choose warehouse stock to reserve for this shipment."
+                  : "No warehouse stock is available to reserve."}
+              </Body>
+              {data.stock.map(s => (
+                <Row
+                  key={s.id}
+                  title={s.product}
+                  note={s.warehouse + " · " + s.available + " available"}
+                  selected={stock === s.id && action === "reserve"}
+                  onPress={() => choose(s.id, "reserve")}
+                />
+              ))}
+              {page > 0 && (
+                <Action
+                  title="Previous warehouse stock"
+                  onPress={() => setPage(page - 1)}
+                />
+              )}
+              {data.hasMore && (
+                <Action
+                  title="More warehouse stock"
+                  onPress={() => setPage(page + 1)}
+                />
+              )}
+            </View>
           )}
           {data?.allocations.map(a => (
-            <View key={a.id}>
-              <Text>
-                {a.id} · {a.quantity} units · {a.state}
-              </Text>
+            <View key={a.id} style={styles.group}>
+              <Body>
+                {itemName(a.inventoryId)} · {units(a.quantity)} ·{" "}
+                {sentence(a.state)}
+              </Body>
               {(a.state === "reserved"
                 ? ["dispatch", "release"]
                 : a.state === "dispatched"
                   ? ["deliver"]
                   : []
               ).map(next => (
-                <Button
+                <Action
                   key={next}
-                  title={next + " " + a.quantity + " units"}
+                  title={sentence(next) + " " + units(a.quantity)}
                   onPress={() =>
                     choose(a.inventoryId, next, String(a.quantity))
                   }
@@ -197,46 +225,59 @@ export function ShipmentStock({
               ))}
             </View>
           ))}
-          {data?.events.map((e, i) => (
-            <Text key={i}>
-              {e.recordedAt} · {e.action} · {e.actor} · {e.observation}
-            </Text>
-          ))}
           {!!stock && (
-            <>
-              <Text>
-                {action} · {stock}
-              </Text>
-              <TextInput
-                accessibilityLabel="Movement quantity"
-                placeholder="Movement quantity"
+            <View style={styles.group}>
+              <Heading level={3}>
+                {sentence(action)} · {itemName(stock)}
+              </Heading>
+              <Field
+                label="Movement quantity"
                 keyboardType="number-pad"
                 editable={action === "reserve"}
                 value={quantity}
                 onChangeText={setQuantity}
               />
-              <TextInput
-                accessibilityLabel="Observed handover or delivery proof reference"
-                placeholder="Observed handover or delivery proof reference"
+              <Field
+                label="Observed handover or delivery proof reference"
                 maxLength={600}
                 value={note}
                 onChangeText={setNote}
               />
-              <Button
+              <Action
+                kind="primary"
                 title={"Confirm " + action}
                 disabled={busy}
                 onPress={() => void submit()}
               />
-            </>
+            </View>
           )}
-          {!!message && <Text accessibilityLiveRegion="polite">{message}</Text>}
-          <Button
+          {!!message && <Body live>{message}</Body>}
+          {!!data?.events.length && (
+            <View>
+              <Heading level={3}>Stock history</Heading>
+              <Entries
+                items={data.events.map(e => ({
+                  title: sentence(e.action) + " · " + e.actor,
+                  note: dateTime(e.recordedAt) + " · " + e.observation,
+                }))}
+              />
+            </View>
+          )}
+          <Action
             title="Reload shipment stock"
             disabled={busy}
-            onPress={() => setRefresh(n => n + 1)}
+            onPress={() => {
+              setMessage("");
+              setRefresh(n => n + 1);
+            }}
           />
-        </>
+          <Action
+            kind="quiet"
+            title="Close shipment stock"
+            onPress={() => setOpen(false)}
+          />
+        </View>
       )}
-    </View>
+    </Card>
   );
 }

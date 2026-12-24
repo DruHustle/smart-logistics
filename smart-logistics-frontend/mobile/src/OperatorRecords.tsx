@@ -1,30 +1,57 @@
 import React, { useState, useEffect } from "react";
-import { ActivityIndicator, Button, Text, View } from "react-native";
+import { View } from "react-native";
 import { CreateShipment } from "./CreateShipment";
 import { ShipmentStock } from "./ShipmentStock";
 import { request } from "./api";
+import { dateTime, eventName, sentence } from "./format";
+import {
+  Action,
+  Body,
+  Card,
+  Entries,
+  Heading,
+  Loading,
+  Row,
+  styles,
+  useBack,
+} from "./ui";
 
-type Card = { key: string; title: string; note: string };
+type Listed = { key: string; title: string; note: string };
+type Tracking = {
+  route: string;
+  carrierStatus: string;
+  events: { title: string; note?: string }[];
+};
 export function OperatorRecords({
+  open,
   session,
+  onStart,
   onError,
 }: {
+  open: boolean;
   session: string;
+  /** Called when work starts, so an old error does not stay on screen. */
+  onStart: () => void;
   onError: (e: unknown) => void;
 }) {
-  const [open, setOpen] = useState(false),
-    [rows, setRows] = useState<Card[]>([]),
+  const [rows, setRows] = useState<Listed[]>([]),
     [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null),
-    [history, setHistory] = useState<string[]>([]);
+    [tracking, setTracking] = useState<Tracking | null>(null);
   const [loading, setLoading] = useState(false),
     [more, setMore] = useState(false),
+    [failed, setFailed] = useState(false),
     [refresh, setRefresh] = useState(0);
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setSelected(null);
+      return;
+    }
     let current = true;
     setLoading(true);
-    setHistory([]);
+    setFailed(false);
+    onStart();
+    setTracking(null);
     if (!selected) {
       setRows([]);
       setMore(false);
@@ -32,7 +59,7 @@ export function OperatorRecords({
     const load = async () => {
       if (selected) {
         const result = await readDetail(session, selected);
-        if (current) setHistory(result);
+        if (current) setTracking(result);
       } else {
         const data = await readPage(session, page);
         if (current) {
@@ -43,7 +70,9 @@ export function OperatorRecords({
     };
     load()
       .catch(e => {
-        if (current) onError(e);
+        if (!current) return;
+        setFailed(true);
+        onError(e);
       })
       .finally(() => {
         if (current) setLoading(false);
@@ -52,67 +81,77 @@ export function OperatorRecords({
       current = false;
     };
   }, [open, session, page, selected, refresh]);
+  useBack(open && !!selected, () => setSelected(null));
+  if (!open) return null;
   return (
-    <View style={{ gap: 10 }}>
-      <Button
-        title={open ? "Close Shipments" : "Shipments"}
-        onPress={() => {
-          setOpen(!open);
-          setSelected(null);
-        }}
-      />
-      {open && (
+    <View style={styles.section}>
+      {selected && (
         <>
-          <Text
-            accessibilityRole="header"
-            style={{ fontSize: 20, fontWeight: "600" }}
-          >
-            {selected ? rows.find(x => x.key === selected)?.title : "Shipments"}
-          </Text>
-          {loading ? (
-            <ActivityIndicator />
-          ) : selected ? (
-            <>
-              <Button title="Back to list" onPress={() => setSelected(null)} />
-              <ShipmentStock shipment={selected} session={session} />
-              {history.map((v, i) => (
-                <Text key={i}>{v}</Text>
-              ))}
-            </>
-          ) : (
-            <>
-              <CreateShipment
-                session={session}
-                onCreated={id => {
-                  setSelected(id);
-                  setRefresh(n => n + 1);
-                }}
-              />
-              {rows.map(r => (
-                <View key={r.key}>
-                  <Button title={r.title} onPress={() => setSelected(r.key)} />
-                  <Text>{r.note}</Text>
-                </View>
-              ))}
-              {!rows.length && <Text>No records in this workspace.</Text>}
-              {page > 0 && (
-                <Button
-                  title="Previous page"
-                  onPress={() => setPage(page - 1)}
-                />
-              )}
-              {more && (
-                <Button title="Next page" onPress={() => setPage(page + 1)} />
-              )}
-            </>
-          )}
-          <Button
-            title="Refresh records"
-            disabled={loading}
-            onPress={() => setRefresh(x => x + 1)}
-          />
+          <Action title="Back to list" onPress={() => setSelected(null)} />
+          <Heading level={2}>
+            {rows.find(x => x.key === selected)?.title ??
+              "Shipment " + selected}
+          </Heading>
         </>
       )}
+      {loading ? (
+        <Loading label="Loading shipments" />
+      ) : selected ? (
+        <>
+          {tracking && (
+            <Card>
+              <Heading level={3}>{tracking.route}</Heading>
+              <Body muted>Last carrier status: {tracking.carrierStatus}</Body>
+            </Card>
+          )}
+          <ShipmentStock shipment={selected} session={session} />
+          {tracking && (
+            <Card>
+              <Heading level={3}>Tracking events</Heading>
+              {tracking.events.length ? (
+                <Entries items={tracking.events} />
+              ) : (
+                <Body muted>No tracking events recorded.</Body>
+              )}
+            </Card>
+          )}
+        </>
+      ) : (
+        <>
+          <CreateShipment
+            session={session}
+            onCreated={id => {
+              setSelected(id);
+              setRefresh(n => n + 1);
+            }}
+          />
+          <View style={styles.group}>
+            {rows.map(r => (
+              <Row
+                key={r.key}
+                title={r.title}
+                note={r.note}
+                onPress={() => setSelected(r.key)}
+              />
+            ))}
+            {!rows.length && !failed && (
+              <Body muted>No shipments in this workspace.</Body>
+            )}
+            {page > 0 && (
+              <Action title="Previous page" onPress={() => setPage(page - 1)} />
+            )}
+            {more && (
+              <Action title="Next page" onPress={() => setPage(page + 1)} />
+            )}
+          </View>
+        </>
+      )}
+      <Action
+        kind="quiet"
+        title="Refresh shipments"
+        disabled={loading}
+        onPress={() => setRefresh(x => x + 1)}
+      />
     </View>
   );
 }
@@ -133,14 +172,13 @@ async function readPage(session: string, page: number) {
     rows: data.items.map((s: Shipment) => ({
       key: String(s.id),
       title: s.trackingNumber,
-      note: [s.origin + " → " + s.destination, "Tracking: " + s.status].join(
-        " · "
-      ),
+      note:
+        s.origin + " → " + s.destination + "\nTracking: " + sentence(s.status),
     })),
     more: (page + 1) * 25 < data.total,
   };
 }
-async function readDetail(session: string, key: string) {
+async function readDetail(session: string, key: string): Promise<Tracking> {
   const [s, history] = await Promise.all([
     request(session, "/api/operations/shipments/" + key),
     request(session, "/api/operations/shipments/" + key + "/events?limit=100"),
@@ -152,19 +190,22 @@ async function readDetail(session: string, key: string) {
       provider: string;
       source?: string;
       position?: { lat: number; lng: number };
-    }) =>
-      [
-        e.occurredAt,
+    }) => ({
+      title: eventName(e.eventType),
+      note: [
+        dateTime(e.occurredAt),
         [e.provider, e.source].filter(Boolean).join(" / "),
-        e.eventType,
         e.position && e.position.lat + ", " + e.position.lng,
       ]
         .filter(Boolean)
-        .join(" · ")
+        .join(" · "),
+    })
   );
-  return [
-    s.origin + " → " + s.destination,
-    "Last carrier status: " + (s.carrierStatus || "No carrier update recorded"),
-    ...(events.length ? events : ["No tracking events recorded."]),
-  ];
+  return {
+    route: s.origin + " → " + s.destination,
+    carrierStatus: s.carrierStatus
+      ? sentence(s.carrierStatus)
+      : "No carrier update recorded",
+    events,
+  };
 }

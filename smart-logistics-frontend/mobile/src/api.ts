@@ -1,4 +1,5 @@
 import { origin } from "./config";
+import { sentence } from "./format";
 
 export class SessionExpired extends Error {}
 export async function request(
@@ -17,7 +18,7 @@ export async function request(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (response.status === 401)
-    throw new SessionExpired("Sign in again to reopen this record.");
+    throw new SessionExpired("Your session ended. Sign in again to continue.");
   if (response.status === 403)
     throw Error("You do not have access to this action.");
   if (response.status === 404) throw Error("This record is unavailable.");
@@ -39,10 +40,17 @@ export type Item = {
   due?: string | null;
   state: string;
 };
-export type Detail = { item: Item; history: string[] };
+export type Detail = {
+  item: Item;
+  history: { title: string; note?: string }[];
+};
 
+export const pageSize = 50;
 export async function list(session: string): Promise<Item[]> {
-  const data = await request(session, "/api/operations/reviews?limit=50");
+  const data = await request(
+    session,
+    "/api/operations/reviews?limit=" + pageSize
+  );
   return data.items.map((r: Review) => item(r));
 }
 type Review = {
@@ -55,7 +63,7 @@ type Review = {
 const item = (r: Review): Item => ({
   id: r.id,
   title: r.trackingNumber,
-  summary: "Shipment " + r.shipmentId + " · " + r.state,
+  summary: "Shipment " + r.shipmentId,
   version: r.version,
   parent: r.shipmentId,
   state: r.state,
@@ -69,8 +77,10 @@ export async function detail(session: string, id: string): Promise<Detail> {
   return {
     item: item(data),
     history: history.items.map(
-      (a: { actorName: string; action: string; note?: string }) =>
-        [a.actorName, a.action, a.note].filter(Boolean).join(" · ")
+      (a: { actorName: string; action: string; note?: string }) => ({
+        title: [sentence(a.action), a.actorName].filter(Boolean).join(" · "),
+        note: a.note,
+      })
     ),
   };
 }

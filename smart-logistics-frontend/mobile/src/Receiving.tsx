@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Button, Text, TextInput, View } from "react-native";
+import { View } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { randomUUID } from "expo-crypto";
 import { request } from "./api";
+import { dateTime, sentence, units } from "./format";
 import {
   purchaseOrders,
   prepareReceipt,
@@ -10,18 +11,33 @@ import {
   type OrderLine,
   type Receipt,
 } from "./receipt";
+import {
+  Action,
+  Body,
+  Card,
+  Field,
+  Heading,
+  Loading,
+  Row,
+  styles,
+  useBack,
+} from "./ui";
 
 type Choice = { id: string; name: string };
 type Order = { id: string; orderNumber: string; status: string };
 export function Receiving({
+  open,
   session,
+  onStart,
   onError,
 }: {
+  open: boolean;
   session: string;
+  /** Called when work starts, so an old error does not stay on screen. */
+  onStart: () => void;
   onError: (error: unknown) => void;
 }) {
-  const [open, setOpen] = useState(false),
-    [page, setPage] = useState(0),
+  const [page, setPage] = useState(0),
     [warehousePage, setWarehousePage] = useState(0);
   const [orders, setOrders] = useState<Order[]>([]),
     [total, setTotal] = useState(0),
@@ -38,12 +54,15 @@ export function Receiving({
   const [pending, setPending] = useState<Receipt | null>(null),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(false),
+    [failed, setFailed] = useState(false),
     [refresh, setRefresh] = useState(0);
   const sending = useRef(false);
   useEffect(() => {
     if (!open) return;
     let current = true;
     setLoading(true);
+    setFailed(false);
+    onStart();
     setStorageKey("");
     const load = async () => {
       const scope = await request(session, "/api/auth/session");
@@ -87,7 +106,9 @@ export function Receiving({
     };
     load()
       .catch(e => {
-        if (current) onError(e);
+        if (!current) return;
+        setFailed(true);
+        onError(e);
       })
       .finally(() => {
         if (current) setLoading(false);
@@ -96,10 +117,12 @@ export function Receiving({
       current = false;
     };
   }, [open, session, order, page, warehousePage, refresh]);
+  useBack(open && !!order && !busy, () => setOrder(null));
   async function transmit() {
     if (!storageKey || sending.current) return;
     sending.current = true;
     setBusy(true);
+    onStart();
     try {
       const saved =
         pending ??
@@ -139,146 +162,146 @@ export function Receiving({
       setBusy(false);
     }
   }
+  if (!open) return null;
+  const outstanding = lines.filter(l => l.quantity > l.receivedQuantity);
   return (
-    <View style={{ gap: 10 }}>
-      <Button
-        title={open ? "Close receiving" : "Receive warehouse stock"}
-        disabled={busy}
-        onPress={() => setOpen(!open)}
-      />
-      {open && (
-        <>
-          <Text
-            accessibilityRole="header"
-            style={{ fontSize: 20, fontWeight: "600" }}
-          >
-            Warehouse receiving
-          </Text>
-          {!!notice && <Text accessibilityLiveRegion="polite">{notice}</Text>}
-          {loading ? (
-            <ActivityIndicator />
-          ) : pending ? (
-            <>
-              <Text>
-                Saved receipt for order {pending.orderId}.{" "}
-                {pending.body.items[0]?.quantity} units observed at{" "}
-                {pending.body.receivedAt}.
-              </Text>
-              <Text>{pending.body.note}</Text>
-              <Button
-                title="Retry saved receipt"
-                disabled={busy}
-                onPress={() => void transmit()}
+    <View style={styles.section}>
+      {!!notice && <Body live>{notice}</Body>}
+      {loading ? (
+        <Loading label="Loading purchase orders" />
+      ) : pending ? (
+        <Card>
+          <Heading level={2}>Saved receipt</Heading>
+          <Body>
+            {units(pending.body.items[0]?.quantity ?? 0)} observed on{" "}
+            {dateTime(pending.body.receivedAt)}. This receipt is saved on this
+            device until the warehouse service confirms it.
+          </Body>
+          <Body muted>{pending.body.note}</Body>
+          <Body muted>Order reference: {pending.orderId}</Body>
+          <Action
+            kind="primary"
+            title="Retry saved receipt"
+            disabled={busy}
+            onPress={() => void transmit()}
+          />
+        </Card>
+      ) : failed ? (
+        <Action title="Try again" onPress={() => setRefresh(n => n + 1)} />
+      ) : (
+        !!storageKey &&
+        (!order ? (
+          <View style={styles.group}>
+            {orders.length > 0 && (
+              <Body muted>Choose the purchase order you are receiving.</Body>
+            )}
+            {orders.map(o => (
+              <Row
+                key={o.id}
+                title={o.orderNumber}
+                status={sentence(o.status)}
+                onPress={() => {
+                  setOrder(o);
+                  setLine(null);
+                  setWarehouse(null);
+                  setNote("");
+                  setQuantity("");
+                  setNotice("");
+                  setWarehousePage(0);
+                }}
               />
-            </>
-          ) : (
-            !!storageKey &&
-            (!order ? (
+            ))}
+            {orders.length === 0 && (
+              <Body muted>No purchase orders in this workspace.</Body>
+            )}
+            {page > 0 && (
+              <Action
+                title="Previous orders"
+                onPress={() => setPage(page - 1)}
+              />
+            )}
+            {(page + 1) * 50 < total && (
+              <Action title="More orders" onPress={() => setPage(page + 1)} />
+            )}
+          </View>
+        ) : (
+          <View style={styles.section}>
+            <Action
+              title="Back to orders"
+              disabled={busy}
+              onPress={() => setOrder(null)}
+            />
+            <Heading level={2}>{order.orderNumber}</Heading>
+            <View style={styles.group}>
+              {outstanding.length > 0 && (
+                <Body muted>Choose the item that arrived.</Body>
+              )}
+              {outstanding.map(l => (
+                <Row
+                  key={l.id}
+                  title={l.productId}
+                  note={units(l.quantity - l.receivedQuantity) + " outstanding"}
+                  selected={line?.id === l.id}
+                  onPress={() => {
+                    setLine(l);
+                    setQuantity("");
+                  }}
+                />
+              ))}
+              {outstanding.length === 0 && (
+                <Body muted>No outstanding items.</Body>
+              )}
+            </View>
+            {line && (
               <>
-                {orders.map(o => (
-                  <Button
-                    key={o.id}
-                    title={o.orderNumber + " · " + o.status}
-                    onPress={() => {
-                      setOrder(o);
-                      setLine(null);
-                      setWarehouse(null);
-                      setNote("");
-                      setQuantity("");
-                      setWarehousePage(0);
-                    }}
-                  />
-                ))}
-                {orders.length === 0 && (
-                  <Text>No purchase orders in this workspace.</Text>
-                )}
-                {page > 0 && (
-                  <Button
-                    title="Previous orders"
-                    onPress={() => setPage(page - 1)}
-                  />
-                )}
-                {(page + 1) * 50 < total && (
-                  <Button
-                    title="More orders"
-                    onPress={() => setPage(page + 1)}
-                  />
-                )}
-              </>
-            ) : (
-              <>
-                <Button title="Back to orders" onPress={() => setOrder(null)} />
-                <Text>{order.orderNumber}</Text>
-                {lines
-                  .filter(l => l.quantity > l.receivedQuantity)
-                  .map(l => (
-                    <Button
-                      key={l.id}
-                      title={
-                        (line?.id === l.id ? "Selected · " : "") +
-                        l.productId +
-                        " · " +
-                        (l.quantity - l.receivedQuantity) +
-                        " outstanding"
-                      }
-                      onPress={() => {
-                        setLine(l);
-                        setQuantity("");
-                      }}
+                <View style={styles.group}>
+                  <Heading level={3}>Receiving warehouse</Heading>
+                  {warehouses.map(w => (
+                    <Row
+                      key={w.id}
+                      title={w.name}
+                      selected={warehouse?.id === w.id}
+                      onPress={() => setWarehouse(w)}
                     />
                   ))}
-                {!lines.some(l => l.quantity > l.receivedQuantity) && (
-                  <Text>No outstanding items.</Text>
-                )}
-                {line && (
-                  <>
-                    <Text>Receiving warehouse</Text>
-                    {warehouses.map(w => (
-                      <Button
-                        key={w.id}
-                        title={
-                          (warehouse?.id === w.id ? "Selected · " : "") + w.name
-                        }
-                        onPress={() => setWarehouse(w)}
-                      />
-                    ))}
-                    {warehousePage > 0 && (
-                      <Button
-                        title="Previous warehouses"
-                        onPress={() => setWarehousePage(warehousePage - 1)}
-                      />
-                    )}
-                    {(warehousePage + 1) * 100 < warehouseTotal && (
-                      <Button
-                        title="More warehouses"
-                        onPress={() => setWarehousePage(warehousePage + 1)}
-                      />
-                    )}
-                    <TextInput
-                      accessibilityLabel="Observed quantity"
-                      placeholder="Observed quantity"
-                      keyboardType="number-pad"
-                      value={quantity}
-                      onChangeText={setQuantity}
+                  {warehouses.length === 0 && (
+                    <Body muted>No warehouses in this workspace.</Body>
+                  )}
+                  {warehousePage > 0 && (
+                    <Action
+                      title="Previous warehouses"
+                      onPress={() => setWarehousePage(warehousePage - 1)}
                     />
-                    <TextInput
-                      accessibilityLabel="Receiving note"
-                      placeholder="Receiving note"
-                      value={note}
-                      maxLength={300}
-                      onChangeText={setNote}
+                  )}
+                  {(warehousePage + 1) * 100 < warehouseTotal && (
+                    <Action
+                      title="More warehouses"
+                      onPress={() => setWarehousePage(warehousePage + 1)}
                     />
-                    <Button
-                      title="Record observed receipt now"
-                      disabled={busy || !warehouse || !quantity || !note.trim()}
-                      onPress={() => void transmit()}
-                    />
-                  </>
-                )}
+                  )}
+                </View>
+                <Field
+                  label="Observed quantity"
+                  keyboardType="number-pad"
+                  value={quantity}
+                  onChangeText={setQuantity}
+                />
+                <Field
+                  label="Receiving note"
+                  value={note}
+                  maxLength={300}
+                  onChangeText={setNote}
+                />
+                <Action
+                  kind="primary"
+                  title="Record observed receipt now"
+                  disabled={busy || !warehouse || !quantity || !note.trim()}
+                  onPress={() => void transmit()}
+                />
               </>
-            ))
-          )}
-        </>
+            )}
+          </View>
+        ))
       )}
     </View>
   );

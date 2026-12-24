@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Text, TextInput, View } from "react-native";
+import { View } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { request } from "./api";
+import { Action, Body, Card, Field, Heading, Row, styles } from "./ui";
 export function CreateShipment({
   session,
   onCreated,
@@ -50,6 +51,7 @@ export function CreateShipment({
       key.current = { form: fingerprint, value: randomUUID() };
     sending.current = true;
     setBusy(true);
+    setMessage("");
     try {
       const result = await request(
         session,
@@ -74,51 +76,54 @@ export function CreateShipment({
       setBusy(false);
     }
   }
+  if (!open)
+    return <Action title="Create shipment" onPress={() => setOpen(true)} />;
   return (
-    <View style={{ gap: 8 }}>
-      <Button
-        title={open ? "Close shipment creation" : "Create shipment"}
-        onPress={() => setOpen(!open)}
+    <Card>
+      <Heading level={2}>New shipment</Heading>
+      <Field
+        label="Tracking reference"
+        value={reference}
+        onChangeText={setReference}
+        autoCorrect={false}
+        maxLength={100}
       />
-      {open && (
-        <>
-          <TextInput
-            accessibilityLabel="Tracking reference"
-            placeholder="Tracking reference"
-            value={reference}
-            onChangeText={setReference}
-            maxLength={100}
+      <Field
+        label="Origin"
+        value={origin}
+        onChangeText={setOrigin}
+        maxLength={255}
+      />
+      <Field
+        label="Destination"
+        value={destination}
+        onChangeText={setDestination}
+        maxLength={255}
+      />
+      <View style={styles.group}>
+        <Heading level={3}>Tracking source</Heading>
+        <Row
+          title="Workspace operator"
+          selected={!provider}
+          onPress={() => setProvider("")}
+        />
+        {providers.map(p => (
+          <Row
+            key={p}
+            title={p}
+            selected={provider === p}
+            onPress={() => setProvider(p)}
           />
-          <TextInput
-            accessibilityLabel="Origin"
-            placeholder="Origin"
-            value={origin}
-            onChangeText={setOrigin}
-            maxLength={255}
-          />
-          <TextInput
-            accessibilityLabel="Destination"
-            placeholder="Destination"
-            value={destination}
-            onChangeText={setDestination}
-            maxLength={255}
-          />
-          <Text>Tracking source · {provider || "Workspace operator"}</Text>
-          <Button
-            title="Use workspace operator"
-            onPress={() => setProvider("")}
-          />
-          {providers.map(p => (
-            <Button key={p} title={p} onPress={() => setProvider(p)} />
-          ))}
-          <Button
-            title="Save shipment"
-            disabled={busy}
-            onPress={() => void submit()}
-          />
-          {!!message && <Text accessibilityLiveRegion="polite">{message}</Text>}
-        </>
-      )}
-    </View>
+        ))}
+      </View>
+      {!!message && <Body live>{message}</Body>}
+      <Action
+        kind="primary"
+        title="Save shipment"
+        disabled={busy}
+        onPress={() => void submit()}
+      />
+      <Action title="Cancel" disabled={busy} onPress={() => setOpen(false)} />
+    </Card>
   );
 }
