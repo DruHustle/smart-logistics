@@ -8,6 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "onesa.logistics",
+      "config": { "usesNonExemptEncryption": false },
       "supportsTablet": true
     },
     "android": {
