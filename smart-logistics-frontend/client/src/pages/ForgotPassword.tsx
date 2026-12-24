@@ -1,15 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { OnesaLockup } from "@/components/OnesaLockup";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { EntrySplit } from "@/components/Opening";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Mail, ArrowLeft, CheckCircle } from "lucide-react";
+import { Mail, ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -41,112 +34,85 @@ export default function ForgotPassword() {
     }
   };
 
-  if (hostedWorkspace) return (
-    <main className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <h1 className="text-2xl font-bold">Reset your password</h1>
-          <CardDescription>
-            At the sign-in screen,
-            choose Forgot password to reset your password securely.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Button asChild className="w-full"><a href={identityRecovery}>Open sign-in</a></Button>
-          <Button variant="outline" className="w-full" onClick={() => navigate("/login")}>Back to sign in</Button>
-        </CardContent>
-      </Card>
-    </main>
+  const back = (
+    <Button
+      variant="ghost"
+      className="entry-submit"
+      onClick={() => navigate("/login")}
+    >
+      <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+      Back to sign in
+    </Button>
   );
 
-  if (emailSent) {
+  if (hostedWorkspace)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
-        <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
-          <CardHeader className="space-y-1 text-center">
-            <div className="flex justify-center mb-4">
-              <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
-                <CheckCircle className="w-7 h-7 text-green-500" />
-              </div>
-            </div>
-            <h1 className="text-2xl font-display font-bold tracking-wide">
-              Check Your Email
-            </h1>
-            <CardDescription className="text-muted-foreground">
-              If an eligible account exists for {email}, a reset link has been
-              requested. Delivery may take a few minutes.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-center text-muted-foreground">
-              A request does not confirm email delivery. Check spam, then retry
-              if no link arrives. Demo accounts do not receive recovery emails.
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => navigate("/")}
-              className="w-full"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Login
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <EntrySplit>
+        <h1>Reset your password</h1>
+        <p>
+          At the sign-in screen, choose Forgot password to reset your password
+          securely.
+        </p>
+        <div className="entry-actions">
+          <Button asChild className="entry-submit">
+            <a href={identityRecovery}>Open sign-in</a>
+          </Button>
+          {back}
+        </div>
+      </EntrySplit>
     );
-  }
+
+  if (emailSent)
+    return (
+      <EntrySplit>
+        <h1>Check your email</h1>
+        <p role="status" className="break-words">
+          If an eligible account exists for {email}, a reset link has been
+          requested. Delivery may take a few minutes.
+        </p>
+        <p>
+          A request does not confirm email delivery. Check spam, then retry if
+          no link arrives. Demo accounts do not receive recovery emails.
+        </p>
+        <div className="entry-actions">
+          <Button
+            variant="outline"
+            className="entry-submit"
+            onClick={() => setEmailSent(false)}
+          >
+            Try another email
+          </Button>
+          {back}
+        </div>
+      </EntrySplit>
+    );
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
-      <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
-        <CardHeader className="space-y-1 text-center">
-          <div className="entry-lockup">
-            <OnesaLockup size={28} />
+    <EntrySplit>
+      <h1>Forgot your password?</h1>
+      <p>Enter your email address and we'll send you a reset link.</p>
+      <form onSubmit={handleSubmit}>
+        <div className="entry-field">
+          <Label htmlFor="email">Email address</Label>
+          <div className="relative">
+            <Mail className="entry-field-icon" aria-hidden="true" />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              className="h-12 pl-10"
+              required
+            />
           </div>
-          <h1 className="text-2xl font-display font-bold tracking-wide">
-            Forgot Password
-          </h1>
-          <CardDescription className="text-muted-foreground">
-            Enter your email address and we'll send you a reset link
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  className="pl-10 bg-background/50 border-border"
-                  required
-                />
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-primary hover:bg-primary/80 text-primary-foreground "
-            >
-              {isLoading ? "Sending..." : "Send Reset Link"}
-            </Button>
-          </form>
-
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/")}
-            className="w-full"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Login
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+        <Button type="submit" disabled={isLoading} className="entry-submit">
+          {isLoading ? "Sending..." : "Send reset link"}
+        </Button>
+      </form>
+      {back}
+    </EntrySplit>
   );
 }

@@ -111,6 +111,22 @@ export const statusLabel = (value: unknown) => {
     )[key] ?? (key === "unknown" ? "Unknown" : `Other (${String(value)})`)
   );
 };
+/** Carrier event names in words; an unknown name is shown as received. */
+export const eventLabel = (value: string) => {
+  const known = (
+    {
+      "shipment.created": "Shipment created",
+      "shipment.updated": "Shipment updated",
+      "shipment.location": "Location reported",
+      "shipment.delivered": "Shipment delivered",
+      "shipment.exception": "Exception reported",
+      "shipment.corrected": "Record corrected",
+    } as Record<string, string>
+  )[value];
+  if (known) return known;
+  const status = statusLabel(value);
+  return status.startsWith("Other (") ? value : status;
+};
 const text = (v: unknown, fallback = "Unknown") =>
   typeof v === "string" && v.trim() ? v : fallback;
 const date = (v: unknown) =>

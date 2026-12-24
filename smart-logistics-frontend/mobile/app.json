@@ -5,6 +5,7 @@
     "scheme": "eu.onesa.logistics",
     "version": "0.1.0",
     "orientation": "default",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "onesa.logistics",
       "supportsTablet": true

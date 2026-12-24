@@ -1,15 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { OnesaLockup } from "@/components/OnesaLockup";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { EntrySplit } from "@/components/Opening";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Lock, Eye, EyeOff, CheckCircle } from "lucide-react";
+import { Lock, Eye, EyeOff } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -88,152 +81,110 @@ export default function ResetPassword() {
     }
   };
 
-  if (!token) {
+  if (!token)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
-        <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
-          <CardHeader className="space-y-1 text-center">
-            <h1 className="text-2xl font-display font-bold tracking-wide">
-              Invalid Link
-            </h1>
-            <CardDescription className="text-muted-foreground">
-              Reopen the link from your email, or request a new link. Recovery
-              links are removed from the address bar and are not retained after
-              reload.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              onClick={() => navigate("/forgot-password")}
-              className="w-full bg-primary hover:bg-primary/80"
-            >
-              Request New Link
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (success) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
-        <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
-          <CardHeader className="space-y-1 text-center">
-            <div className="flex justify-center mb-4">
-              <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
-                <CheckCircle className="w-7 h-7 text-green-500" />
-              </div>
-            </div>
-            <h1 className="text-2xl font-display font-bold tracking-wide">
-              Password Reset!
-            </h1>
-            <CardDescription className="text-muted-foreground">
-              Your password has been reset. Sign in with your new password.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button className="w-full" onClick={() => navigate("/")}>
-              Sign in
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
-      <Card className="w-full max-w-md glass-panel border-border relative z-10 animate-in fade-in zoom-in duration-500">
-        <CardHeader className="space-y-1 text-center">
-          <div className="entry-lockup">
-            <OnesaLockup size={28} />
-          </div>
-          <h1 className="text-2xl font-display font-bold tracking-wide">
-            Reset Password
-          </h1>
-          <CardDescription className="text-muted-foreground">
-            Enter your new password below
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <p id="password-policy" className="text-sm text-muted-foreground">
-            {PASSWORD_GUIDANCE}
-          </p>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="password">New Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Enter new password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  className="h-11 pl-10 pr-12 bg-background/50 border-border"
-                  required
-                  minLength={12}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  aria-describedby="password-policy"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="confirmPassword"
-                  autoComplete="new-password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Confirm new password"
-                  value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
-                  className="pl-10 bg-background/50 border-border"
-                  required
-                />
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-primary hover:bg-primary/80 text-primary-foreground "
-            >
-              {isLoading ? "Resetting..." : "Reset Password"}
-            </Button>
-          </form>
-
+      <EntrySplit>
+        <h1>Invalid link</h1>
+        <p>
+          Reopen the link from your email, or request a new link. Recovery links
+          are removed from the address bar and are not retained after reload.
+        </p>
+        <div className="entry-actions">
+          <Button
+            className="entry-submit"
+            onClick={() => navigate("/forgot-password")}
+          >
+            Request new link
+          </Button>
           <Button
             variant="ghost"
-            onClick={() => navigate("/")}
-            className="w-full"
+            className="entry-submit"
+            onClick={() => navigate("/login")}
           >
-            Back to Login
+            Back to sign in
           </Button>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </EntrySplit>
+    );
+
+  if (success)
+    return (
+      <EntrySplit>
+        <h1>Password reset</h1>
+        <p role="status">
+          Your password has been reset. Sign in with your new password.
+        </p>
+        <Button className="entry-submit" onClick={() => navigate("/")}>
+          Sign in
+        </Button>
+      </EntrySplit>
+    );
+
+  return (
+    <EntrySplit>
+      <h1>Reset Password</h1>
+      <p id="password-policy">{PASSWORD_GUIDANCE}</p>
+      {error && (
+        <p role="alert" className="entry-notice">
+          {error}
+        </p>
+      )}
+      <form onSubmit={handleSubmit}>
+        <div className="entry-field">
+          <Label htmlFor="password">New Password</Label>
+          <div className="relative">
+            <Lock className="entry-field-icon" aria-hidden="true" />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter new password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className="h-12 pl-10 pr-12"
+              required
+              minLength={12}
+              maxLength={128}
+              autoComplete="new-password"
+              aria-describedby="password-policy"
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(!showPassword)}
+              className="entry-reveal"
+            >
+              {showPassword ? <EyeOff /> : <Eye />}
+            </button>
+          </div>
+        </div>
+        <div className="entry-field">
+          <Label htmlFor="confirmPassword">Confirm Password</Label>
+          <div className="relative">
+            <Lock className="entry-field-icon" aria-hidden="true" />
+            <Input
+              id="confirmPassword"
+              autoComplete="new-password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Confirm new password"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              className="h-12 pl-10"
+              required
+            />
+          </div>
+        </div>
+        <Button type="submit" disabled={isLoading} className="entry-submit">
+          {isLoading ? "Resetting..." : "Reset Password"}
+        </Button>
+      </form>
+      <Button
+        variant="ghost"
+        className="entry-submit"
+        onClick={() => navigate("/login")}
+      >
+        Back to sign in
+      </Button>
+    </EntrySplit>
   );
 }

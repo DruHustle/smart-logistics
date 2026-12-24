@@ -6,7 +6,7 @@ test("auth links and reset token handling survive the shell redesign", async ({
 }) => {
   await page.goto("/#/login");
   await expect(
-    page.getByRole("heading", { name: "Keep every delivery on course" })
+    page.getByRole("heading", { name: "Every load finds its way." })
   ).toBeVisible();
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page).toHaveURL(/#\/forgot-password/);
@@ -160,7 +160,7 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
 
   await page.goto(hosted);
   // Sign-in is the first and only primary action; the preview follows it.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Keep every delivery on course");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every load finds its way.");
   await expect(page.getByRole("heading", { level: 2, name: "Made for freight teams" })).toBeVisible();
   const signIn = page.getByRole("button", { name: "Sign in", exact: true });
   await expect(signIn).toBeInViewport();

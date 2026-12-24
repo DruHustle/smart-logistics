@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import { requestJSON } from "@/lib/requests";
+import { formatTime } from "@/lib/workspace";
 
 type Stock = {
   id: string;
@@ -79,6 +80,12 @@ export function ShipmentStock({ shipment }: { shipment: string }) {
       current = false;
     };
   }, [open, page, refresh, shipment, path]);
+  const units = (count: number) => `${count} ${count === 1 ? "unit" : "units"}`;
+  // Stock outside the loaded page keeps its reference so it can still be found.
+  const itemName = (id: string) => {
+    const item = data?.stock.find(s => s.id === id);
+    return item ? `${item.product}, ${item.warehouse}` : id;
+  };
   function choose(id: string, next: string, count = "") {
     setStock(id);
     setAction(next);
@@ -190,7 +197,8 @@ export function ShipmentStock({ shipment }: { shipment: string }) {
               {data.allocations.map(a => (
                 <li key={a.id}>
                   <p>
-                    {a.id} · {a.quantity} units · {a.state}
+                    {itemName(a.inventoryId)} · {units(a.quantity)} ·{" "}
+                    <span className="sentence">{a.state}</span>
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {(a.state === "reserved"
@@ -208,7 +216,9 @@ export function ShipmentStock({ shipment }: { shipment: string }) {
                           choose(a.inventoryId, next, String(a.quantity))
                         }
                       >
-                        {next} {a.quantity} units
+                        <span className="sentence">
+                          {next} {units(a.quantity)}
+                        </span>
                       </Button>
                     ))}
                   </div>
@@ -219,7 +229,7 @@ export function ShipmentStock({ shipment }: { shipment: string }) {
           {!!stock && (
             <div className="stock-form">
               <p className="font-semibold">
-                {action} · {stock}
+                <span className="sentence">{action}</span> · {itemName(stock)}
               </p>
               <label className="field">
                 Movement quantity
@@ -250,7 +260,9 @@ export function ShipmentStock({ shipment }: { shipment: string }) {
             <ol className="stock-history" aria-label="Stock history">
               {data.events.map((e, i) => (
                 <li key={i}>
-                  {e.recordedAt} · {e.action} · {e.actor} · {e.observation}
+                  {formatTime(e.recordedAt)} ·{" "}
+                  <span className="sentence">{e.action}</span> · {e.actor} ·{" "}
+                  {e.observation}
                 </li>
               ))}
             </ol>

@@ -1,21 +1,15 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { EmptyState, Panel, PageHeader } from "@/components/Workspace";
+import { PageHeader } from "@/components/Workspace";
 export default function NotFound() {
   const [, navigate] = useLocation();
   return (
     <>
       <PageHeader
-        title="404"
-        description="This workspace destination could not be found."
+        title="Page not found"
+        description="The link may be old or mistyped."
       />
-      <Panel>
-        <EmptyState
-          title="Page not found"
-          description="Return to Overview to continue your work."
-          action={<Button onClick={() => navigate("/")}>Go home</Button>}
-        />
-      </Panel>
+      <Button onClick={() => navigate("/")}>Go to overview</Button>
     </>
   );
 }

@@ -71,14 +71,14 @@ export function ActivityChart({
               tickFormatter={date =>
                 bucket === "year" ? date.slice(0, 4) : shortDate(date)
               }
-              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 13 }}
               minTickGap={24}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
               allowDecimals={false}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 13 }}
               axisLine={false}
               tickLine={false}
             />
@@ -270,7 +270,7 @@ export function StatusDonut({
               y="59%"
               textAnchor="middle"
               fill="var(--muted-foreground)"
-              fontSize="11"
+              fontSize="14"
             >
               shipments
             </text>

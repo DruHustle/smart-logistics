@@ -1,5 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { TrackingEvent, formatTime, sourceLabel } from "@/lib/workspace";
+import {
+  TrackingEvent,
+  eventLabel,
+  formatTime,
+  sourceLabel,
+} from "@/lib/workspace";
 import { Button } from "./ui/button";
 const Map = lazy(() => import("./Map").then(m => ({ default: m.MapView })));
 export default function ShipmentChronology({
@@ -67,18 +72,18 @@ export default function ShipmentChronology({
             }}
           >
             <i />
-            <span>{e.eventType}</span>
+            <span>{eventLabel(e.eventType)}</span>
             <small>{formatTime(e.occurredAt)}</small>
           </button>
         ))}
       </div>
       <div className="chronology-context" aria-live="polite">
-        <strong>{active.eventType}</strong>
+        <strong>{eventLabel(active.eventType)}</strong>
         <p>
           Provider {sourceLabel(active.provider)} · {formatTime(active.occurredAt)}
         </p>
         <p className="muted text-xs">
-          Receipt {formatTime(active.receivedAt)} · Event #{active.id}
+          Received {formatTime(active.receivedAt)} · Event #{active.id}
         </p>
       </div>
       <div className="actions">

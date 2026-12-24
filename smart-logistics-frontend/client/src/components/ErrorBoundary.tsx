@@ -1,62 +1,50 @@
-import { Component, ReactNode } from "react";
-import ComingSoon from "@/pages/ComingSoon";
-
-interface Props {
-  children: ReactNode;
-}
-
-interface State {
-  hasError: boolean;
-  error: Error | null;
-}
+import { Component, ErrorInfo, ReactNode } from "react";
+import { OnesaLockup } from "@/components/OnesaLockup";
+import { Button } from "@/components/ui/button";
 
 /**
- * Error Boundary Component
- * 
- * Catches errors in child components and displays a Coming Soon page
- * instead of crashing the entire application.
- * 
- * Usage:
- * <ErrorBoundary>
- *   <YourComponent />
- * </ErrorBoundary>
+ * Last resort for a rendering error. It sits outside the router and the theme
+ * providers, so it only uses the browser's own address and reload.
  */
-class ErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = { hasError: false, error: null };
+export default class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
 
-  static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    // Log error details for debugging
+  componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("Error caught by boundary:", error);
-    console.error("Error info:", errorInfo);
+    console.error("Error info:", info);
   }
-
-  resetError = () => {
-    this.setState({
-      hasError: false,
-      error: null,
-    });
-  };
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <ComingSoon
-          error={this.state.error || undefined}
-          resetError={this.resetError}
-          isDevelopment={process.env.NODE_ENV === "development"}
-        />
-      );
-    }
-
-    return this.props.children;
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="crash-page">
+        <OnesaLockup size={28} />
+        <div role="alert">
+          <h1>Something went wrong</h1>
+          <p>
+            This page could not be shown. Reload it, or go back to the overview.
+          </p>
+        </div>
+        <div className="actions">
+          <Button onClick={() => window.location.reload()}>Reload page</Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              window.location.hash = "#/";
+              window.location.reload();
+            }}
+          >
+            Go to overview
+          </Button>
+        </div>
+      </main>
+    );
   }
 }
-
-export default ErrorBoundary;

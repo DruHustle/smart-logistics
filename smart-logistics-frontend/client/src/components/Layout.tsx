@@ -304,9 +304,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </main>
         <footer className="page-footer">
           <OnesaLockup size={18} />
-          <span>
-            {mode === "demo" ? "Sample data" : "Keeping freight in motion"}
-          </span>
+          {mode === "demo" && <span>Sample data</span>}
           <nav aria-label="Help and legal" className="page-footer-links">
             <a href={onesaLinks.help}>Help</a>
             <a href={onesaLinks.privacy}>Privacy</a>

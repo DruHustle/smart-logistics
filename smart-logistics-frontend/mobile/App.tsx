@@ -1,19 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  Button,
   Linking,
-  Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
-  TextInput,
+  useColorScheme,
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { finish, start, register, registeredDestination, registrationReturn } from "./src/signin";
-import { title, queue, redirect } from "./src/config";
+import {
+  finish,
+  start,
+  register,
+  registeredDestination,
+  registrationReturn,
+} from "./src/signin";
+import { privacy, queue, redirect } from "./src/config";
 import {
   actionLabel,
   complete,
@@ -21,6 +25,7 @@ import {
   done,
   keyOf,
   list,
+  pageSize,
   SessionExpired,
   signOut,
   validKey,
@@ -28,56 +33,36 @@ import {
   type Item,
 } from "./src/api";
 
+import { BrandLockup } from "./src/BrandLockup";
+import { sentence } from "./src/format";
+import Opening, { OpeningButton, OpeningLink } from "./src/Opening";
+import { lockupTint, openingTheme } from "./src/palette";
 import { Receiving } from "./src/Receiving";
 import { OperatorRecords } from "./src/OperatorRecords";
+import { SampleTour } from "./src/SampleTour";
+import {
+  Action,
+  Areas,
+  Body,
+  Card,
+  Entries,
+  Field,
+  Heading,
+  Loading,
+  Notice,
+  Row,
+  Status,
+  styles,
+  useBack,
+  usePalette,
+} from "./src/ui";
 
-const sampleWorkflows = [
-  {
-    name: "Shipment tracking",
-    description: "See where a shipment is and what changed.",
-    example: "Sample shipment SL-204 · In transit · Left the depot at 08:40.",
-  },
-  {
-    name: "Inventory receiving",
-    description: "Check delivered quantities against a purchase order.",
-    example: "Sample order PO-301 · 12 cartons expected · 10 received.",
-  },
-  {
-    name: "Exception handling",
-    description: "Review a delay and record how it was resolved.",
-    example: "Sample delay · Replacement vehicle assigned · Delivery rescheduled for 16:00.",
-  },
-];
-
-function PublicPreview() {
-  const [selected, setSelected] = useState<string | null>(null);
-  return (
-    <View style={styles.section}>
-      <Text style={styles.body}>
-        Supply chain teams track shipments, receive inventory and resolve delivery exceptions.
-      </Text>
-      {sampleWorkflows.map(workflow => {
-        const expanded = selected === workflow.name;
-        return (
-          <View key={workflow.name} style={styles.card}>
-            <Text style={styles.name}>{workflow.name}</Text>
-            <Text style={styles.body}>{workflow.description}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={expanded ? `Hide sample ${workflow.name.toLowerCase()}` : `Show sample ${workflow.name.toLowerCase()}`}
-              accessibilityState={{ expanded }}
-              onPress={() => setSelected(expanded ? null : workflow.name)}
-              style={styles.sampleAction}
-            >
-              <Text style={styles.sampleActionText}>{expanded ? "Hide sample" : "Show sample"}</Text>
-            </Pressable>
-            {expanded && <Text style={styles.body}>{workflow.example}</Text>}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
+const areas = [
+  { key: "queue", label: "Exceptions", heading: queue },
+  { key: "shipments", label: "Shipments", heading: "Shipments" },
+  { key: "receiving", label: "Receiving", heading: "Warehouse receiving" },
+] as const;
+type Area = (typeof areas)[number]["key"];
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -88,6 +73,11 @@ export default function App() {
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [area, setArea] = useState<Area>("queue");
+  const [tour, setTour] = useState(false);
+  const c = usePalette();
+  const darkAppearance = useColorScheme() === "dark";
+  const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const submitting = useRef(false);
   const registrationBrowser = useRef<{ returned: boolean } | null>(null);
   const safeError = (e: unknown) => {
@@ -120,7 +110,8 @@ export default function App() {
     } catch (error) {
       fail(error);
     } finally {
-      if (registrationBrowser.current === opening) registrationBrowser.current = null;
+      if (registrationBrowser.current === opening)
+        registrationBrowser.current = null;
       submitting.current = false;
       setBusy(false);
     }
@@ -151,6 +142,7 @@ export default function App() {
         if (result) {
           setDestination(result.destination);
           setToken(result.session);
+          setTour(false);
           setInfo("");
         }
       } else {
@@ -209,6 +201,26 @@ export default function App() {
       active = false;
     };
   }, [token, destination, refresh]);
+  // A new place, or a message about the last step, starts at the top.
+  useEffect(() => {
+    page.current?.scrollTo({ y: 0, animated: false });
+  }, [token, destination, area, tour]);
+  useEffect(() => {
+    if (info) page.current?.scrollTo({ y: 0, animated: false });
+  }, [info]);
+  function backToQueue() {
+    setArea("queue");
+    setDestination(null);
+    setOutcome("");
+  }
+  const clearInfo = () => setInfo("");
+  function openArea(next: Area) {
+    setArea(next);
+    clearInfo();
+  }
+  useBack(!token && tour, () => setTour(false));
+  useBack(!!token && !destination && area !== "queue", () => openArea("queue"));
+  useBack(!!token && !!destination, backToQueue);
   async function login() {
     if (submitting.current) return;
     submitting.current = true;
@@ -243,6 +255,7 @@ export default function App() {
     if (!token) return;
     setToken(null);
     setDestination(null);
+    setArea("queue");
     setOutcome("");
     setRecord(null);
     setRows([]);
@@ -253,90 +266,145 @@ export default function App() {
       setInfo("Signed out on this device. The server session will expire.");
     }
   }
-  return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.safe}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.screen}
+  if (!token && !tour)
+    return (
+      <SafeAreaProvider>
+        <Opening
+          art={require("./assets/opening.jpg")}
+          theme={openingTheme}
+          lockup={
+            <BrandLockup text={openingTheme.text} mark={lockupTint} size={30} />
+          }
+          title="Every load finds its way."
+          lead={
+            destination
+              ? "Sign in to open the selected record."
+              : "Track shipments, receive stock and resolve exceptions."
+          }
+          note="Live data appears once an administrator adds you to a workspace."
+          links={
+            <>
+              <OpeningLink
+                role="button"
+                theme={openingTheme}
+                onPress={() => setTour(true)}
+              >
+                See inside
+              </OpeningLink>
+              <OpeningLink
+                role="button"
+                theme={openingTheme}
+                disabled={busy}
+                onPress={() => void enroll("admin")}
+              >
+                Request administrator access
+              </OpeningLink>
+              <OpeningLink
+                theme={openingTheme}
+                onPress={() => void Linking.openURL(privacy).catch(safeError)}
+              >
+                Privacy
+              </OpeningLink>
+            </>
+          }
         >
-          <Text style={styles.brand}>{title}</Text>
-          <Text accessibilityRole="header" style={styles.heading}>
-            {token ? record?.item.title ?? queue : "Explore Onesa Logistics"}
-          </Text>
           {!!info && (
-            <Text accessibilityLiveRegion="polite" style={styles.notice}>
+            <Text accessibilityLiveRegion="polite" style={shell.message}>
               {info}
             </Text>
           )}
-          {!token ? (
-            <View style={styles.section}>
-              <Text style={styles.body}>
-                Sign in to open{" "}
-                {destination
-                  ? "the selected record"
-                  : "your assigned workspace"}
-                .
-              </Text>
-              <Button
-                title="Sign in"
-                onPress={login}
+          <OpeningButton
+            theme={openingTheme}
+            busy={busy}
+            disabled={busy}
+            onPress={() => void login()}
+          >
+            Sign in
+          </OpeningButton>
+          <OpeningButton
+            kind="secondary"
+            theme={openingTheme}
+            disabled={busy}
+            onPress={() => void enroll("user")}
+          >
+            Sign up
+          </OpeningButton>
+        </Opening>
+      </SafeAreaProvider>
+    );
+  const current = areas.find(a => a.key === area) ?? areas[0];
+  return (
+    <SafeAreaProvider>
+      <StatusBar barStyle={darkAppearance ? "light-content" : "dark-content"} />
+      <SafeAreaView style={[shell.safe, { backgroundColor: c.ground }]}>
+        <ScrollView
+          ref={page}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={shell.screen}
+        >
+          <View style={shell.bar}>
+            <BrandLockup
+              text={c.text}
+              mark={darkAppearance ? lockupTint : c.accent}
+            />
+            {token ? (
+              <Action
+                kind="quiet"
+                title="Sign out"
                 disabled={busy}
+                onPress={() => void logout()}
               />
-              <Button title="Sign up" disabled={busy} onPress={() => void enroll("user")} />
-              <Button title="Request administrator access" disabled={busy} onPress={() => void enroll("admin")} />
-              <PublicPreview />
-            </View>
-          ) : (
-            <View style={styles.section}>
-              {!destination && <Receiving session={token} onError={fail} />}
-              {!destination && (
-                <OperatorRecords session={token} onError={fail} />
-              )}
-              {destination && (
-                <Button
-                  title={"Back to " + queue.toLowerCase()}
-                  onPress={() => {
-                    setDestination(null);
-                    setOutcome("");
-                  }}
-                />
-              )}
-              {busy && <ActivityIndicator accessibilityLabel="Loading" />}
-              {!destination &&
-                rows.map(row => (
-                  <Pressable
-                    accessibilityRole="button"
-                    key={keyOf(row)}
-                    style={styles.card}
-                    onPress={() => {
-                      setRecord(null);
-                      setDestination(keyOf(row));
-                      setOutcome("");
-                    }}
-                  >
-                    <Text style={styles.name}>{row.title}</Text>
-                    <Text style={styles.body}>{row.summary}</Text>
-                  </Pressable>
-                ))}
-              {!destination && !busy && !info && !rows.length && (
-                <Text style={styles.body}>No records in this queue.</Text>
-              )}
+            ) : (
+              <Action
+                kind="quiet"
+                title="Close"
+                onPress={() => setTour(false)}
+              />
+            )}
+          </View>
+          {!token ? (
+            <>
+              <Heading level={1}>Made for freight teams</Heading>
+              <Body muted>
+                Three examples with sample data. Sign in to work with your own
+                records.
+              </Body>
+              {!!info && <Notice>{info}</Notice>}
+              <SampleTour />
+              <Action
+                kind="primary"
+                title="Sign in"
+                disabled={busy}
+                onPress={() => void login()}
+              />
+            </>
+          ) : destination ? (
+            <>
+              <Action
+                title={"Back to " + queue.toLowerCase()}
+                onPress={backToQueue}
+              />
+              <Heading level={1}>{record?.item.title ?? queue}</Heading>
+              {!!info && <Notice>{info}</Notice>}
+              {busy && <Loading label="Loading" />}
               {record && (
                 <View style={styles.section}>
-                  <Text style={styles.body}>{record.item.summary}</Text>
+                  <Card>
+                    <Body>{record.item.summary}</Body>
+                    <Status>{sentence(record.item.state)}</Status>
+                  </Card>
                   {!done(record.item) && (
-                    <>
-                      <Text style={styles.name}>Observed outcome</Text>
-                      <TextInput
-                        accessibilityLabel="Observed outcome"
-                        style={styles.input}
+                    <Card>
+                      <Field
+                        label="Observed outcome"
                         value={outcome}
                         onChangeText={setOutcome}
                         multiline
                         maxLength={1000}
                       />
-                      <Button
+                      <Action
+                        kind="primary"
                         title={actionLabel}
                         disabled={busy || !outcome.trim()}
                         onPress={() =>
@@ -346,23 +414,78 @@ export default function App() {
                           ])
                         }
                       />
-                    </>
+                    </Card>
                   )}
-                  <Text style={styles.name}>History</Text>
-                  {record.history.map((a, i) => (
-                    <Text key={i} style={styles.body}>
-                      {a}
-                    </Text>
-                  ))}
+                  <Card>
+                    <Heading level={2}>History</Heading>
+                    {record.history.length ? (
+                      <Entries items={record.history} />
+                    ) : (
+                      <Body muted>Nothing recorded yet.</Body>
+                    )}
+                  </Card>
                 </View>
               )}
-              <Button
+              <Action
+                kind="quiet"
                 title="Refresh"
                 disabled={busy}
                 onPress={() => setRefresh(n => n + 1)}
               />
-              <Button title="Sign out" disabled={busy} onPress={logout} />
-            </View>
+            </>
+          ) : (
+            <>
+              <Areas areas={areas} current={area} onChange={openArea} />
+              <Heading level={1}>{current.heading}</Heading>
+              {!!info && <Notice>{info}</Notice>}
+              <Receiving
+                open={area === "receiving"}
+                session={token}
+                onStart={clearInfo}
+                onError={fail}
+              />
+              <OperatorRecords
+                open={area === "shipments"}
+                session={token}
+                onStart={clearInfo}
+                onError={fail}
+              />
+              {area === "queue" && (
+                <View style={styles.section}>
+                  {busy && <Loading label="Loading" />}
+                  <View style={styles.group}>
+                    {rows.map(row => (
+                      <Row
+                        key={keyOf(row)}
+                        title={row.title}
+                        note={row.summary}
+                        status={sentence(row.state)}
+                        onPress={() => {
+                          setRecord(null);
+                          setDestination(keyOf(row));
+                          setOutcome("");
+                        }}
+                      />
+                    ))}
+                  </View>
+                  {!busy && !info && !rows.length && (
+                    <Body muted>No shipment exceptions to review.</Body>
+                  )}
+                  {rows.length === pageSize && (
+                    <Body muted>
+                      Showing up to {pageSize} exceptions. The web workspace
+                      lists them all.
+                    </Body>
+                  )}
+                  <Action
+                    kind="quiet"
+                    title="Refresh"
+                    disabled={busy}
+                    onPress={() => setRefresh(n => n + 1)}
+                  />
+                </View>
+              )}
+            </>
           )}
         </ScrollView>
       </SafeAreaView>
@@ -370,43 +493,32 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f3f6f7" },
+const shell = StyleSheet.create({
+  safe: { flex: 1 },
   screen: {
-    padding: 22,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 32,
     gap: 16,
     maxWidth: 760,
     width: "100%",
     alignSelf: "center",
   },
-  section: { gap: 14 },
-  brand: { fontSize: 16, color: "#315b62", fontWeight: "600" },
-  heading: { fontSize: 34, color: "#16272e", fontWeight: "700" },
-  body: { fontSize: 17, lineHeight: 25, color: "#30464e" },
-  name: { fontSize: 19, fontWeight: "600", color: "#183740" },
-  notice: { fontSize: 16, color: "#753923" },
-  sampleAction: {
-    minHeight: 44,
-    justifyContent: "center",
-    alignSelf: "flex-start",
-    paddingHorizontal: 4,
+  bar: {
+    minHeight: 50,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: 12,
   },
-  sampleActionText: { fontSize: 16, fontWeight: "600", color: "#24555d" },
-  card: {
-    backgroundColor: "#fff",
-    padding: 18,
-    gap: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#bdcdd0",
-  },
-  input: {
-    fontSize: 17,
-    minHeight: 88,
-    borderColor: "#637f85",
-    borderWidth: 1,
-    borderRadius: 6,
-    padding: 12,
-    backgroundColor: "#fff",
+  message: {
+    padding: 14,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: "#123845",
+    color: openingTheme.text,
+    fontSize: 16,
+    lineHeight: 23,
   },
 });
