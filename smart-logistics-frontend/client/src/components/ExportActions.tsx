@@ -95,7 +95,7 @@ export function ExportActions<T extends object>({
         onClick={() => run("csv")}
       >
         <Download size={14} />
-        CSV · filtered
+        Download CSV
       </Button>
       <Button
         variant="outline"

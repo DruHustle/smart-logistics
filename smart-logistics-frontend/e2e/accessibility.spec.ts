@@ -36,7 +36,7 @@ const demoScreens = [
   ["integrations", "/#/infrastructure/integrations", "Integrations"],
   ["preferences", "/#/settings", "Preferences"],
   ["profile", "/#/profile", "Profile"],
-  ["not found", "/#/no-such-page", "404"],
+  ["not found", "/#/no-such-page", "Page not found"],
 ] as const;
 
 for (const scheme of ["light", "dark"] as const)

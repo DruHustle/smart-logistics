@@ -122,7 +122,7 @@ test("live details preserve stable IDs, provenance, stale observation and missin
       "No order or document is linked to this shipment yet."
     )
   ).toBeVisible();
-  await page.getByRole("link", { name: "Tracking / events" }).click();
+  await page.getByRole("link", { name: "Tracking", exact: true }).click();
   await expect(page.getByText("Provider: Isolated test feed")).toBeVisible();
   await expect(
     page.getByText("Occurred: Oct 24, 2026, 6:00 AM UTC")
@@ -186,7 +186,7 @@ test("client report export requires the backend report permission check", async 
     r.fulfill({ status: 403, json: { error: "Forbidden" } })
   );
   await page.goto("/#/operations");
-  await page.getByRole("button", { name: "CSV · filtered" }).click();
+  await page.getByRole("button", { name: "Download CSV" }).click();
   await expect(
     page.getByText("Your role can't view these records.")
   ).toBeVisible();
@@ -198,7 +198,7 @@ for (const role of ["engineer", "user"])
     await liveSession(page, role);
     await page.goto("/#/operations");
     await expect(
-      page.getByRole("button", { name: "CSV · filtered" })
+      page.getByRole("button", { name: "Download CSV" })
     ).toBeHidden();
     await navigate(page, "Assistant");
     await expect(

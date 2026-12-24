@@ -12,6 +12,7 @@ import {
   Shipment,
   OperationalOrder,
   TrackingEvent,
+  eventLabel,
   formatTime,
   sourceLabel,
 } from "@/lib/workspace";
@@ -151,7 +152,7 @@ function Detail({ kind, id, tracking = false }: Props) {
             href={base + "/tracking" + suffix}
             aria-current={tracking ? "page" : undefined}
           >
-            Tracking / events
+            Tracking
           </Link>
         </nav>
       )}
@@ -171,7 +172,11 @@ function Detail({ kind, id, tracking = false }: Props) {
                   ? "Record not found"
                   : "Couldn't load this record"
             }
-            description={error.message}
+            description={
+              error instanceof ReadError && error.status === 404
+                ? "Check the link, or go back to the list to find it."
+                : error.message
+            }
             action={
               <Button variant="outline" onClick={() => setRetry(v => v + 1)}>
                 Try again
@@ -197,15 +202,15 @@ function Detail({ kind, id, tracking = false }: Props) {
                 {events.length ? (
                   events.map(e => (
                     <article className="event-row" key={e.id}>
-                      <h3>{e.eventType}</h3>
+                      <h3>{eventLabel(e.eventType)}</h3>
                       <p>Provider: {sourceLabel(e.provider)}</p>
                       <p>Occurred: {formatTime(e.occurredAt)}</p>
                       <p>Received: {formatTime(e.receivedAt)}</p>
                       <p>
                         Source:{" "}
                         {mode === "demo"
-                          ? "Demo event fixture"
-                          : (e.source ?? "node.logistics_events")}{" "}
+                          ? "Sample event"
+                          : (e.source ?? "Carrier event record")}{" "}
                         · Event #{e.id}
                       </p>
                     </article>

@@ -220,8 +220,16 @@ export function Purchasing() {
         Purchase orders to your suppliers are kept separate from the customer
         orders above. 50 per page.
       </p>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
+      {error && (
+        <p role="alert" className="field-error">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="mb-3 text-sm">
+          {notice}
+        </p>
+      )}
       <Button
         variant="outline"
         size="sm"
@@ -236,8 +244,8 @@ export function Purchasing() {
       >
         Refresh purchasing
       </Button>
-      {!data.orders.length && !busy && (
-        <p className="muted">
+      {!data.orders.length && !busy && !error && (
+        <p className="muted mt-3 text-sm">
           No purchase orders have been saved in this workspace.
         </p>
       )}

@@ -78,8 +78,8 @@ export function answerQuestion(
   const prefix = mode === "demo" ? "Demonstration response. " : "";
   const source =
     mode === "demo"
-      ? `Deterministic demo dataset · As of ${DEMO_AS_OF}`
-      : "Authorized Node operational database snapshot · Scope: complete matching selection";
+      ? `Sample data · As of ${formatTime(DEMO_AS_OF)}`
+      : "Live records you can access · Scope: complete matching selection";
   const records: AnswerRecord[] = [],
     unresolved: string[] = [];
   const result = (text: string, links: Answer["links"] = []): Answer => ({

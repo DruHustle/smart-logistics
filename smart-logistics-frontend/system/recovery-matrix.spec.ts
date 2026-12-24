@@ -121,7 +121,7 @@ for (const identity of ["signed out", "live", "demo"])
         .getByRole("button", { name: "Reset Password", exact: true })
         .click();
       await expect(
-        page.getByRole("heading", { name: "Password Reset!" })
+        page.getByRole("heading", { name: "Password reset" })
       ).toBeVisible();
       expect(
         (

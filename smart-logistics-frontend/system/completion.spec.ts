@@ -127,14 +127,14 @@ test("real purchasing, warehouse receiving, email opt-in and validated provider 
     .getByRole("button", { name: "Confirm reserve", exact: true })
     .click();
   await movement
-    .getByRole("button", { name: "dispatch 1 units", exact: true })
+    .getByRole("button", { name: "dispatch 1 unit", exact: true })
     .click();
   await evidence.fill("Observed handover at controlled dock");
   await movement
     .getByRole("button", { name: "Confirm dispatch", exact: true })
     .click();
   await movement
-    .getByRole("button", { name: "deliver 1 units", exact: true })
+    .getByRole("button", { name: "deliver 1 unit", exact: true })
     .click();
   await evidence.fill("Isolated recipient proof REF-318");
   await movement

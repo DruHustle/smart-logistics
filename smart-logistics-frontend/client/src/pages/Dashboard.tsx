@@ -213,6 +213,7 @@ export default function Dashboard() {
               <svg
                 className="kpi-sparkline"
                 viewBox="0 0 100 24"
+                preserveAspectRatio="none"
                 role="img"
                 aria-label="Recorded shipment creations over the selected period"
               >
@@ -220,6 +221,7 @@ export default function Dashboard() {
                   fill="none"
                   stroke="var(--primary)"
                   strokeWidth="1.8"
+                  vectorEffect="non-scaling-stroke"
                   points={activity.points
                     .map(
                       (p, i) =>
@@ -409,6 +411,7 @@ export default function Dashboard() {
         <Panel
           title="Shipment status"
           description="Shipments in the selected dates by status"
+          className="overview-status-panel"
         >
           {source ? (
             <SourceState

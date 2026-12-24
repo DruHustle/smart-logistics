@@ -234,7 +234,7 @@ export function RecordPreview({
               (href.includes("?") ? "" : "/tracking")
             }
           >
-            Tracking / events ↗
+            Open tracking
           </Link>
         )}
         <p className="muted text-xs">
@@ -262,9 +262,19 @@ export function DeliveryTrend({ items }: { items: Shipment[] }) {
     return { date, delivered: rows.length, ...performance(rows) };
   });
   const max = Math.max(1, ...points.map(p => p.delivered)),
-    width = 520,
-    height = 180,
-    step = 460 / points.length;
+    width = 540,
+    height = 280,
+    plot = 240,
+    step = 460 / points.length,
+    bar = Math.min(56, Math.max(3, step * 0.4)),
+    // Dense selections keep readable dates by labelling every nth bar.
+    every = Math.ceil(points.length / 7);
+  const dayLabel = (date: string) =>
+    new Date(date + "T00:00:00Z").toLocaleDateString("en", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
   return (
     <>
       <svg
@@ -283,11 +293,11 @@ export function DeliveryTrend({ items }: { items: Shipment[] }) {
             <line
               x1="25"
               x2="490"
-              y1={height - (y / 100) * 150}
-              y2={height - (y / 100) * 150}
+              y1={height - (y / 100) * plot}
+              y2={height - (y / 100) * plot}
               stroke="var(--border)"
             />
-            <text x="495" y={height - (y / 100) * 150 + 4}>
+            <text x="495" y={height - (y / 100) * plot + 4}>
               {y}%
             </text>
           </g>
@@ -295,23 +305,26 @@ export function DeliveryTrend({ items }: { items: Shipment[] }) {
         {points.map((p, i) => (
           <g key={p.date}>
             <rect
-              x={30 + i * step + step * 0.2}
-              y={height - (p.delivered / max) * 140}
-              width={Math.max(3, step * 0.4)}
-              height={(p.delivered / max) * 140}
+              x={30 + i * step + step * 0.4 - bar / 2}
+              y={height - (p.delivered / max) * (plot - 10)}
+              width={bar}
+              height={(p.delivered / max) * (plot - 10)}
+              rx="3"
               fill="var(--chart-bar)"
             />
-            <text
-              x={30 + i * step + step * 0.4}
-              y={height + 22}
-              textAnchor="middle"
-            >
-              {p.date.slice(5)}
-            </text>
+            {i % every === 0 && (
+              <text
+                x={30 + i * step + step * 0.4}
+                y={height + 24}
+                textAnchor="middle"
+              >
+                {dayLabel(p.date)}
+              </text>
+            )}
             {p.rate !== null && (
               <circle
                 cx={30 + i * step + step * 0.4}
-                cy={height - (p.rate / 100) * 150}
+                cy={height - (p.rate / 100) * plot}
                 r="4"
                 fill="var(--primary)"
               />
@@ -323,9 +336,9 @@ export function DeliveryTrend({ items }: { items: Shipment[] }) {
             <line
               key={p.date}
               x1={30 + (i - 1) * step + step * 0.4}
-              y1={height - (points[i - 1].rate! / 100) * 150}
+              y1={height - (points[i - 1].rate! / 100) * plot}
               x2={30 + i * step + step * 0.4}
-              y2={height - (p.rate / 100) * 150}
+              y2={height - (p.rate / 100) * plot}
               stroke="var(--primary)"
               strokeWidth="2"
             />

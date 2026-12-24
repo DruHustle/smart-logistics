@@ -73,7 +73,7 @@ test("filters, summaries, map markers, pagination and exports share their visibl
     page.getByRole("group", { name: /Geographic longitude/ })
   ).toBeVisible();
   const promise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "CSV · filtered" }).click();
+  await page.getByRole("button", { name: "Download CSV" }).click();
   const file = await promise;
   expect(file.suggestedFilename()).toBe("shipments-demo.csv");
   const data = await readFile((await file.path())!, "utf8");
@@ -97,7 +97,7 @@ test("shipment details, events, reload and return preserve list filters and hist
     .filter({ visible: true })
     .click();
   await expect(page.getByRole("heading", { name: "SHP-9921" })).toBeVisible();
-  await page.getByRole("link", { name: "Tracking / events" }).click();
+  await page.getByRole("link", { name: "Tracking", exact: true }).click();
   await expect(
     page.getByText("Occurred: Oct 24, 2026, 6:00 AM UTC")
   ).toBeVisible();
@@ -259,7 +259,7 @@ test("analytics date scope changes calculations and export records", async ({
     })
   ).toBeVisible();
   const promise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "CSV · filtered" }).click();
+  await page.getByRole("button", { name: "Download CSV" }).click();
   const file = await promise;
   const data = await readFile((await file.path())!, "utf8");
   expect(data).toContain("SHP-8829");
@@ -294,7 +294,7 @@ test("creation prerequisite, blocked print and no-match states have useful behav
     page.getByRole("heading", { name: "No matching shipments" })
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "CSV · filtered" })
+    page.getByRole("button", { name: "Download CSV" })
   ).toBeDisabled();
 });
 test("profile update, password validation, logout cleanup and 404 recovery still work", async ({
@@ -329,16 +329,16 @@ test("profile update, password validation, logout cleanup and 404 recovery still
   ).toBeVisible();
   await page.goto("/#/unknown-route");
   await expect(
-    page.getByRole("heading", { name: "404", exact: true })
+    page.getByRole("heading", { name: "Page not found", exact: true })
   ).toBeVisible();
-  await page.getByRole("button", { name: "Go home" }).click();
+  await page.getByRole("button", { name: "Go to overview" }).click();
   await expect(
     page.getByRole("heading", { name: "Operational overview" })
   ).toBeVisible();
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(
-    page.getByRole("heading", { name: "Keep every delivery on course" })
+    page.getByRole("heading", { name: "Every load finds its way." })
   ).toBeVisible();
   expect(
     await page.evaluate(() => localStorage.getItem("imsop_session"))

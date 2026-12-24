@@ -238,7 +238,7 @@ test("exact backend mail link works during demo identity, is scrubbed, survives 
     .getByRole("button", { name: "Reset Password", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Password Reset!" })
+    page.getByRole("heading", { name: "Password reset" })
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/verification/remediation/recovery-success.png",
@@ -261,7 +261,7 @@ test("exact backend mail link works during demo identity, is scrubbed, survives 
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Invalid Link", exact: true })
+    page.getByRole("heading", { name: "Invalid link", exact: true })
   ).toBeVisible();
 });
 
@@ -311,7 +311,7 @@ test("actual browser loads beyond 500, finds the old delayed record and exports 
   ).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "CSV · filtered", exact: true }).click(),
+    page.getByRole("button", { name: "Download CSV", exact: true }).click(),
   ]);
   const fs = await import("node:fs/promises");
   const csv = await fs.readFile((await download.path())!, "utf8");

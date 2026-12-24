@@ -168,16 +168,19 @@ export function OperationalReview() {
       <div className="review-workbench">
         <div className="review-queue">
           {error && (
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="field-error">
               {error}
             </p>
           )}
           {loading ? (
             <p role="status">Loading reviews…</p>
           ) : !items.length ? (
-            <p className="muted">
-              No review cases. New delayed or exception events open a case here.
-            </p>
+            !error && (
+              <p className="muted text-sm">
+                No review cases. New delayed or exception events open a case
+                here.
+              </p>
+            )
           ) : (
             items.map(item => (
               <article className="attention-row" key={item.id}>
@@ -219,7 +222,8 @@ export function OperationalReview() {
             {historyLoading && <p role="status">Loading case history…</p>}
             {history.map(h => (
               <p key={h.id} className="text-sm">
-                {h.action} · {h.actorName} · {formatTime(h.occurredAt)}
+                <span className="sentence">{h.action}</span> · {h.actorName} ·{" "}
+                {formatTime(h.occurredAt)}
                 {h.note && ` · ${h.note}`}
               </p>
             ))}
@@ -387,7 +391,7 @@ export function LiveNotifications() {
         Refresh notifications
       </Button>
       {error && (
-        <p role="alert" className="p-4">
+        <p role="alert" className="field-error p-4">
           {error}
         </p>
       )}

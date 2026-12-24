@@ -164,7 +164,7 @@ export default function Profile() {
                   <>
                     <label
                       htmlFor="avatar-upload"
-                      className="text-xs font-medium text-primary"
+                      className="text-sm font-medium"
                     >
                       Demo profile image (max 500 KB)
                     </label>
@@ -173,7 +173,7 @@ export default function Profile() {
                       type="file"
                       accept="image/*"
                       aria-label="Demo profile image"
-                      className="text-xs max-w-[180px]"
+                      className="avatar-upload"
                       onChange={handleAvatarUpload}
                       disabled={isUploading}
                     />
@@ -359,7 +359,7 @@ export default function Profile() {
           </CardContent>
         </Card>
 
-        {/* Danger Zone */}
+        {/* Session */}
         <Card className="glass border-border">
           <CardHeader>
             <div className="flex items-center gap-2">

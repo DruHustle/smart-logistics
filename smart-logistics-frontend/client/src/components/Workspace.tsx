@@ -146,7 +146,7 @@ export function StatusBadge({ value }: { value: string }) {
   return (
     <span className={`status-badge ${tone}`}>
       <span aria-hidden="true" />
-      {value}
+      <span className="status-text">{value}</span>
     </span>
   );
 }
