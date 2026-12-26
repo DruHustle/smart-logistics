@@ -77,3 +77,27 @@ test("screens use the app's own controls, not the platform default button", () =
     assert.doesNotMatch(imports, /\bButton\b/, file);
   }
 });
+
+test("the keyboard leaves every field in view", () => {
+  // Every field is on the scrolling page of App.tsx. Android needs the page to
+  // end above the keyboard; the iPhone insets the page itself, so never both.
+  const app = readFileSync("App.tsx", "utf8");
+  assert.match(
+    app,
+    /<KeyboardAvoidingView\s+behavior="padding"\s+enabled=\{Platform\.OS === "android"\}\s+style=\{shell\.safe\}\s*>\s*<ScrollView\s+ref=\{page\}\s+automaticallyAdjustKeyboardInsets\s/
+  );
+  assert.match(
+    app,
+    /<\/ScrollView>\s*<\/KeyboardAvoidingView>\s*<\/SafeAreaView>/
+  );
+  const withInput = readdirSync("src").filter(name =>
+    readFileSync("src/" + name, "utf8").includes("<TextInput")
+  );
+  assert.deepEqual(withInput, ["ui.tsx"]);
+  // On iPhone a long text moves the page along instead of growing behind the keyboard.
+  assert.match(
+    readFileSync("src/ui.tsx", "utf8"),
+    /<TextInput[^>]*scrollEnabled=\{!multiline\}/
+  );
+  assert.doesNotMatch(readFileSync("src/Opening.tsx", "utf8"), /<Field/);
+});

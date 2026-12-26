@@ -297,6 +297,8 @@ export function Field({
         {...input}
         accessibilityLabel={label}
         multiline={multiline}
+        // The page scrolls with the text on iPhone, so the line being written stays in view.
+        scrollEnabled={!multiline}
         editable={editable}
         selectionColor={c.accent}
         style={[
