@@ -14,7 +14,7 @@ interface DemoCase {
 export function DemoReview() {
   const { shipments, scope, store, openDemo } = useData(),
     { user } = useAuth(),
-    items = shipments.items.filter(isException).sort(byUrgency);
+    items = shipments.items.filter(isException).sort(byUrgency(DEMO_AS_OF));
   const editable = !!user && ["admin", "engineer"].includes(user.role);
   const key = `imsop:demo-reviews:${scope}`;
   const [cases, setCases] = useState<Record<string, DemoCase>>(() => {

@@ -1,4 +1,4 @@
-import { demoBase } from "@/lib/open-demo";
+import { DemoLink } from "./DemoAccess";
 
 const images = `${import.meta.env.BASE_URL}images/`;
 const features = [
@@ -81,10 +81,10 @@ export default function PublicPreview() {
             <div>
               <h3>{feature.label}</h3>
               <p>{feature.description}</p>
-              <a href={`#${demoBase}${feature.route}`}>
+              <DemoLink page={feature.route}>
                 Open in the demo
                 <span className="sr-only"> ({feature.area})</span>
-              </a>
+              </DemoLink>
             </div>
           </li>
         ))}

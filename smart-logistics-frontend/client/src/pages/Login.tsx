@@ -7,7 +7,8 @@ import {
   entryTitle,
 } from "@/components/Opening";
 import { useHashQuery } from "@/lib/hash-location";
-import { demoBase, takeSignInRequest } from "@/lib/open-demo";
+import { DemoLink } from "@/components/DemoAccess";
+import { isOpenDemo, takeSignInRequest } from "@/lib/open-demo";
 import { safeSessionStorage } from "@/lib/storage";
 import {
   hostedWorkspace,
@@ -119,6 +120,8 @@ export default function Login() {
         signup,
       );
     } catch (error) {
+      // They have moved on to the demo; it should not report on this attempt.
+      if (isOpenDemo()) return;
       toast.error(
         error instanceof Error ? error.message : "Sign-in is unavailable."
       );
@@ -214,9 +217,7 @@ export default function Login() {
       </button>
     );
     const demo = (className?: string) => (
-      <a className={className} href={"#" + demoBase}>
-        Explore the demo
-      </a>
+      <DemoLink className={className}>Explore the demo</DemoLink>
     );
     return (
       <div className="entry-page">

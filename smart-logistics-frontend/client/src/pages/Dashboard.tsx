@@ -21,6 +21,7 @@ import {
   lateBy,
   formatTime,
   DEMO_AS_OF,
+  type Shipment,
 } from "@/lib/workspace";
 import { extractIdentifiers } from "@/lib/assistant";
 import { useHashQuery } from "@/lib/hash-location";
@@ -44,6 +45,28 @@ const StatusDonut = lazy(() =>
 const ShipmentMap = lazy(() =>
   import("@/components/Map").then(m => ({ default: m.MapView }))
 );
+/** When a shipment is expected or arrived; nothing once it is cancelled. */
+function Arrival({
+  shipment,
+  now,
+}: {
+  shipment: Shipment;
+  now: string | number;
+}) {
+  const { status, estimatedArrival, actualArrival } = shipment;
+  if (status === "Cancelled") return null;
+  if (status === "Delivered")
+    return actualArrival ? <p>Delivered {formatTime(actualArrival)}</p> : null;
+  const late = lateBy(shipment, now);
+  return (
+    <p>
+      {estimatedArrival
+        ? `Expected ${formatTime(estimatedArrival)}`
+        : "No arrival time supplied"}
+      {late && <strong> · {late}</strong>}
+    </p>
+  );
+}
 export default function Dashboard() {
   const { shipments, orders, mode } = useData(),
     params = useHashQuery(),
@@ -54,14 +77,15 @@ export default function Dashboard() {
     items = overviewItems(shipments.items, params, scope),
     scopedOrders = ordersInScope(orders.items, scope),
     ready = shipments.status === "ready";
-  const attention = items.filter(isException).sort(byUrgency),
+  const now = mode === "demo" ? DEMO_AS_OF : Date.now();
+  const attention = items.filter(isException).sort(byUrgency(now)),
     active = items.filter(s => !["Delivered", "Cancelled"].includes(s.status)),
     pending = scopedOrders.filter(o => o.status === "Pending");
   const activity = shipmentActivity(
     items,
     scope.from,
     scope.to,
-    utcDay(mode === "demo" ? DEMO_AS_OF : Date.now())
+    utcDay(now)
   );
   const maxCreated = Math.max(1, ...activity.points.map(p => p.created));
   const update = (changes: Record<string, string>) => {
@@ -86,8 +110,9 @@ export default function Dashboard() {
       q.set("status", status || params.get("status")!);
     return "/supply-chain/shipments" + (q.size ? "?" + q : "");
   };
-  const detail = (id: string) =>
-    `/supply-chain/shipments/${encodeURIComponent(id)}?return=${encodeURIComponent("/" + (params.size ? "?" + params : ""))}`;
+  const record = (id: string, page = "") =>
+    `/supply-chain/shipments/${encodeURIComponent(id)}${page}?return=${encodeURIComponent("/" + (params.size ? "?" + params : ""))}`;
+  const detail = (id: string) => record(id);
   const selected = items.find(s => s.id === params.get("selected"));
   const located = items.filter(
     s =>
@@ -163,10 +188,11 @@ export default function Dashboard() {
       />
       <ShipmentFinder
         shipments={shipments.items}
+        tracking={id => record(id, "/tracking")}
         examples={
           mode === "demo"
             ? [
-                ...shipments.items.filter(isException).sort(byUrgency),
+                ...shipments.items.filter(isException).sort(byUrgency(now)),
                 ...shipments.items.filter(s => s.status === "Out for delivery"),
               ].slice(0, 4)
             : []
@@ -334,10 +360,7 @@ export default function Dashboard() {
                   <p>
                     {s.origin} → {s.destination}
                   </p>
-                  <p>
-                    Expected {formatTime(s.estimatedArrival)}
-                    {lateBy(s) && <strong> · {lateBy(s)}</strong>}
-                  </p>
+                  <Arrival shipment={s} now={now} />
                   <Freshness shipment={s} />
                 </article>
               ))}
@@ -390,10 +413,7 @@ export default function Dashboard() {
                 <p>
                   {selected.origin} → {selected.destination}
                 </p>
-                <p>
-                  Expected {formatTime(selected.estimatedArrival)}
-                  {lateBy(selected) && ` · ${lateBy(selected)}`}
-                </p>
+                <Arrival shipment={selected} now={now} />
                 <Freshness shipment={selected} />
                 <Link className="record-link" href={detail(selected.id)}>
                   Open shipment →

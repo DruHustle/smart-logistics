@@ -1,3 +1,5 @@
+import { workspaceDestination } from "./portal-account";
+
 /**
  * The open demo: the real workspace pages with sample data, for visitors
  * without an account. It lives at its own address (#/demo) and is chosen only
@@ -21,8 +23,25 @@ export function openSharedDemoAddress() {
     window.history.replaceState(null, "", home + "#" + demoBase);
 }
 
+// Where the first page was going to take someone after sign-in, so a look at
+// the demo does not lose their place. Both notes below live in memory only.
+let place: string | null = null;
+export function rememberPlace() {
+  const { hash } = window.location;
+  const requested =
+    workspaceDestination(hash) ??
+    workspaceDestination(
+      new URLSearchParams(hash.split("?")[1] ?? "").get("returnTo")
+    );
+  place = requested && requested !== "#/" ? requested.slice(1) : null;
+}
+export const rememberedPlace = () => place;
+export function forgetPlace() {
+  place = null;
+}
+
 // "Sign in" inside the demo leaves it first; the first page then starts the
-// real sign-in. Kept in memory only, so a reload or a link never starts one.
+// real sign-in. A reload or a link never starts one.
 let signInRequested = false;
 export function requestSignIn() {
   signInRequested = true;

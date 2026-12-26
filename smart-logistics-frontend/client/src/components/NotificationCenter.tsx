@@ -7,7 +7,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
 import { usePreferences } from "@/contexts/ThemeContext";
-import { byUrgency, isException, formatTime } from "@/lib/workspace";
+import {
+  byUrgency,
+  isException,
+  formatTime,
+  DEMO_AS_OF,
+} from "@/lib/workspace";
 export default function NotificationCenter() {
   const { user } = useAuth();
   const { mode } = useData();
@@ -44,7 +49,7 @@ function ScopedNotifications() {
     mode === "demo" && preferences.shipmentNotifications
       ? shipments.items
           .filter(isException)
-          .sort(byUrgency)
+          .sort(byUrgency(DEMO_AS_OF))
           .filter(s => !stored.dismissed.includes(s.id))
       : [];
   const unread = items.filter(s => !stored.read.includes(s.id)).length;

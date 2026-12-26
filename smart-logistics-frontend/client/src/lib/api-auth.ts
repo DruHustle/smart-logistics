@@ -1,4 +1,5 @@
 import { workspaceFetch } from "./api-origin";
+import { isOpenDemo } from "./open-demo";
 import { safeLocalStorage, safeSessionStorage } from "./storage";
 import { User, AuthResponse, IAuthService } from "./auth-types";
 import { hostedWorkspace, workspaceDestination } from "./portal-account";
@@ -97,6 +98,8 @@ export class ApiAuthService implements IAuthService {
         returnTo,
       }),
     });
+    // Someone who opened the demo meanwhile stays there.
+    if (isOpenDemo()) return;
     const issuer = new URL(url);
     if (issuer.protocol !== "https:")
       throw Error("Invalid Onesa sign-in destination.");

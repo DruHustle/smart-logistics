@@ -28,7 +28,7 @@ describe("sample workspace", () => {
         expect(!!s.actualArrival, at).toBe(arrived);
         if (!arrived)
           expect(time(s.estimatedArrival), at).toBeGreaterThan(time(asOf));
-        expect(!!lateBy(s), at).toBe(isException(s));
+        expect(!!lateBy(s, asOf), at).toBe(isException(s));
         expect(s.latitude !== null, at).toBe(
           !["Delivered", "Pending"].includes(s.status)
         );
@@ -40,8 +40,8 @@ describe("sample workspace", () => {
 
   it("puts the exception first, then the longest delay", () => {
     const { shipments } = sampleWorkspace(hours[9]);
-    const urgent = shipments.filter(isException).sort(byUrgency);
-    expect(urgent.map(s => [s.trackingNumber, lateBy(s)])).toEqual([
+    const urgent = shipments.filter(isException).sort(byUrgency(hours[9]));
+    expect(urgent.map(s => [s.trackingNumber, lateBy(s, hours[9])])).toEqual([
       ["SHP-4420", "5 days late"],
       ["SHP-9921", "3 days late"],
       ["SHP-1104", "2 days late"],

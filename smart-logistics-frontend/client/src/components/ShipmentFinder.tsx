@@ -4,15 +4,18 @@ import { Search } from "lucide-react";
 import { Button } from "./ui/button";
 import type { Shipment } from "@/lib/workspace";
 
-const tracking = (shipment: Shipment) =>
-  `/supply-chain/shipments/${encodeURIComponent(shipment.id)}/tracking?return=/`;
-
-/** Straight to one shipment by its number; anything else searches the list. */
+/**
+ * Straight to one shipment by its number. Anything else searches the list,
+ * including a number that two sources use, so the choice stays with the reader.
+ */
 export function ShipmentFinder({
   shipments,
+  tracking,
   examples = [],
 }: {
   shipments: Shipment[];
+  /** The address of a shipment's tracking page. */
+  tracking: (id: string) => string;
   /** Sample shipments to offer when a visitor has no number of their own. */
   examples?: Shipment[];
 }) {
@@ -25,13 +28,12 @@ export function ShipmentFinder({
         onSubmit={event => {
           event.preventDefault();
           const wanted = number.trim();
-          if (!wanted) return;
-          const match = shipments.find(
+          const matches = shipments.filter(
             s => s.trackingNumber.toLowerCase() === wanted.toLowerCase()
           );
           navigate(
-            match
-              ? tracking(match)
+            matches.length === 1
+              ? tracking(matches[0].id)
               : `/supply-chain/shipments?q=${encodeURIComponent(wanted)}`
           );
         }}
@@ -48,14 +50,16 @@ export function ShipmentFinder({
             value={number}
             onChange={event => setNumber(event.target.value)}
           />
-          <Button type="submit">Track</Button>
+          <Button type="submit" disabled={!number.trim()}>
+            Track
+          </Button>
         </div>
       </form>
       {examples.length > 0 && (
         <p>
           <span>Try a sample:</span>
           {examples.map(s => (
-            <Link key={s.id} href={tracking(s)}>
+            <Link key={s.id} href={tracking(s.id)}>
               {s.trackingNumber}
             </Link>
           ))}

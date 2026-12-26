@@ -10,7 +10,11 @@ import { DataProvider } from "./contexts/DataContext";
 import Layout from "./components/Layout";
 import { routes, permitted } from "./lib/routes";
 import { useWorkspaceLocation, useHashQuery } from "./lib/hash-location";
-import { isOpenDemo, takeSignInRequest } from "./lib/open-demo";
+import {
+  forgetPlace,
+  isOpenDemo,
+  takeSignInRequest,
+} from "./lib/open-demo";
 const OpenDemo = lazy(() => import("./contexts/OpenDemo"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Operations = lazy(() => import("./pages/Operations"));
@@ -59,8 +63,10 @@ function WorkspaceRouter() {
   const { isLoading, isAuthenticated } = useAuth();
   const [location] = useWorkspaceLocation();
   useEffect(() => {
-    // Already signed in: the demo's "Sign in" has done its job.
-    if (isAuthenticated) takeSignInRequest();
+    if (!isAuthenticated) return;
+    // Signed in: the demo's "Sign in" and the place it kept have done their job.
+    takeSignInRequest();
+    forgetPlace();
   }, [isAuthenticated]);
   const path = location.split("?")[0];
   // Hosted registration must present both user and administrator enrollment.

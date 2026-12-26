@@ -245,6 +245,148 @@ test("a signed-in person sees the demo and gets their own workspace back untouch
   expect(await storage(page)).toEqual(before);
 });
 
+test("a look at the demo keeps the page someone was signing in for", async ({
+  page,
+  baseURL,
+}) => {
+  const record = "/#/supply-chain/shipments/42";
+  const { starts } = await openHosted(page, baseURL, record);
+  await page.getByRole("link", { name: "Explore the demo" }).click();
+  await expect(page).toHaveTitle("Overview demo | Onesa Logistics");
+  await demoBar(page).getByRole("link", { name: "Leave demo" }).click();
+  await expect(h1(page, "Every load finds its way.")).toBeVisible();
+  await expect(page).toHaveURL(hosted + record);
+  await expect(page).toHaveTitle(
+    "Onesa Logistics | Shipment Tracking and Delivery"
+  );
+  await page
+    .getByRole("link", { name: "Open in the demo (order management)" })
+    .click();
+  await expect(h1(page, "Orders")).toBeVisible();
+  await demoBar(page).getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(authorize);
+  expect(starts).toEqual([{ returnTo: "#/supply-chain/shipments/42" }]);
+});
+
+test("an abandoned sign-in never takes a visitor out of the demo or starts later", async ({
+  page,
+  baseURL,
+}) => {
+  const { starts } = await openHosted(page, baseURL, "/#/demo");
+  const config = hosted + "/api/auth/onesa/config";
+  await page.route(config, route => route.fulfill({ status: 503, json: {} }));
+  await demoBar(page).getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Sign-in is unavailable.")).toBeVisible();
+  await page.unroute(config);
+  await page.getByRole("link", { name: "Explore the demo" }).click();
+  await demoBar(page).getByRole("link", { name: "Leave demo" }).click();
+  // Ready to sign in again, but only when asked.
+  await expect(page.getByRole("button", { name: "Create account" })).toBeEnabled();
+  await expect(h1(page, "Every load finds its way.")).toBeVisible();
+  expect(starts).toEqual([]);
+
+  let answer = () => {};
+  const held = new Promise<void>(resolve => (answer = resolve));
+  await page.route(hosted + "/api/auth/onesa/start", async route => {
+    await held;
+    await route.fulfill({ json: { url: authorize } });
+  });
+  const reply = page.waitForResponse("**/api/auth/onesa/start");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByText("Opening sign-in…")).toBeVisible();
+  await page.getByRole("link", { name: "Explore the demo" }).click();
+  await expect(h1(page, "Operational overview")).toBeVisible();
+  answer();
+  await (await reply).finished();
+  await navigate(page, "Orders");
+  await expect(h1(page, "Orders")).toBeVisible();
+  await expect(page).toHaveURL(hosted + "/#/demo/supply-chain/orders");
+});
+
+test("the finder keeps the overview's selection and the map marks the chosen shipment", async ({
+  page,
+  baseURL,
+}) => {
+  await openHosted(page, baseURL, "/#/demo");
+  const finder = page.getByRole("region", { name: "Find a shipment" });
+  const track = finder.getByRole("button", { name: "Track" });
+  const period = page.getByLabel("Overview period", { exact: true });
+  await expect(track).toBeDisabled();
+  await finder.getByRole("searchbox").fill("  ");
+  await expect(track).toBeDisabled();
+  await period.selectOption("90");
+  await finder.getByRole("searchbox").fill("SHP-9921");
+  await track.click();
+  await expect(h1(page, "SHP-9921")).toBeVisible();
+  await page.getByRole("link", { name: "Back to overview" }).click();
+  await expect(period).toHaveValue("90");
+  await finder.getByRole("link", { name: "SHP-4420" }).click();
+  await expect(h1(page, "SHP-4420")).toBeVisible();
+  await page.getByRole("link", { name: "Back to overview" }).click();
+  await expect(period).toHaveValue("90");
+
+  if ((page.viewportSize()?.width ?? 1200) < 901)
+    await page.getByRole("button", { name: "Explore map", exact: true }).click();
+  await page
+    .getByLabel("Inspect shipment location", { exact: true })
+    .selectOption("2");
+  const radius = (marker: SVGElement) => parseFloat(getComputedStyle(marker).r);
+  const chosen = page.locator(".geographic-map circle.is-selected");
+  await expect(chosen).toHaveCount(1);
+  expect(await chosen.evaluate(radius)).toBeGreaterThan(
+    1.3 *
+      (await page
+        .locator(".geographic-map circle:not(.is-selected)")
+        .first()
+        .evaluate(radius))
+  );
+});
+
+test("a signed-in person sees overdue shipments as late and chooses between two with one number", async ({
+  page,
+  baseURL,
+}) => {
+  await openHosted(page, baseURL, "/#/login", {
+    id: "live-fixture",
+    name: "Live Fixture",
+    email: "fixture@example.test",
+    role: "admin",
+  });
+  const days = (count: number) =>
+    new Date(Date.now() - count * 86_400_000).toISOString();
+  // The carrier reported a delay but never a new arrival time.
+  const carrier = {
+    ...liveShipment,
+    status: "delayed",
+    createdAt: days(12),
+    promisedArrival: days(9),
+    estimatedArrival: days(9),
+  };
+  const manual = {
+    ...carrier,
+    id: 78,
+    status: "pending",
+    provider: "workspace-operator",
+    createdAt: days(1),
+  };
+  const items = [manual, carrier];
+  await page.route("**/api/operations/shipments?**", route =>
+    route.fulfill({
+      json: { items, total: items.length, limit: 500, offset: 0 },
+    })
+  );
+  await page.goto(hosted + "/#/");
+  await expect(page.locator(".exception-cards article")).toContainText(
+    "9 days late"
+  );
+  const finder = page.getByRole("region", { name: "Find a shipment" });
+  await finder.getByRole("searchbox").fill("live-track-77");
+  await finder.getByRole("button", { name: "Track" }).click();
+  await expect(h1(page, "Shipments")).toBeVisible();
+  await expect(page).toHaveURL(/shipments\?q=live-track-77$/);
+  await expect(page.getByText("2 matching · 1 need attention")).toBeVisible();
+});
+
 for (const scheme of ["light", "dark"] as const)
   test(`the demo fits a phone and meets WCAG 2.2 AA (${scheme})`, async ({ page, baseURL }) => {
     test.slow();

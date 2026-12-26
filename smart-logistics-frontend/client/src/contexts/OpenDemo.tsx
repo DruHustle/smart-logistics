@@ -1,4 +1,10 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Router } from "wouter";
 import {
   DEMO_AS_OF,
@@ -6,7 +12,7 @@ import {
   type Shipment,
 } from "@/lib/workspace";
 import { demoOrders, demoShipments } from "@/lib/demo-data";
-import { demoBase } from "@/lib/open-demo";
+import { demoBase, takeSignInRequest } from "@/lib/open-demo";
 import type { User } from "@/lib/auth-types";
 import { AuthContext, type AuthContextType } from "./AuthContext";
 import { DataContext, type DataState, type NewShipment } from "./DataContext";
@@ -52,6 +58,8 @@ let added: Shipment[] = [];
  */
 export default function OpenDemo({ children }: { children: ReactNode }) {
   const [created, setCreated] = useState(added);
+  // Coming back to the demo drops a sign-in that was asked for but not started.
+  useEffect(() => void takeSignInRequest(), []);
   const createShipment = useCallback(async (shipment: NewShipment) => {
     const taken = [...added, ...demoShipments].some(
       s =>

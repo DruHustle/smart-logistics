@@ -1363,7 +1363,7 @@
 .geographic-map { border:1px solid var(--border); border-radius:5px; overflow:hidden; }
 .geographic-map svg { display:block; width:100%; height:auto; aspect-ratio:2 / 1; max-height:420px; }
 .map-fallback.geographic-map { min-height:0; }
-@media(max-width:767px) { .geographic-map circle { r:12px; } }
+@media(max-width:767px) { .geographic-map circle { r:12px; } .geographic-map circle.is-selected { r:17px; } }
 .shipment-chronology .shipment-spatial { margin-top:14px; }
 .geographic-map .land { fill:color-mix(in srgb,var(--muted-foreground) 24%,var(--background)); stroke:var(--background); }
 .geographic-map a:focus circle { stroke:var(--foreground); stroke-width:4; }

@@ -15,6 +15,7 @@ import {
   TrackingEvent,
   eventLabel,
   lateBy,
+  DEMO_AS_OF,
   formatTime,
   sourceLabel,
 } from "@/lib/workspace";
@@ -135,9 +136,10 @@ function Detail({ kind, id, tracking = false }: Props) {
       c.abort();
     };
   }, [id, kind, sample, tracking, retry, eventPage]);
-  const late = record && "trackingNumber" in record ? lateBy(record) : null;
   const isShipment = record && "trackingNumber" in record;
   const shipment = isShipment ? (record as Shipment) : null;
+  const late =
+    shipment && lateBy(shipment, mode === "demo" ? DEMO_AS_OF : Date.now());
   const order = record && !isShipment ? (record as OperationalOrder) : null;
   const base = `/supply-chain/${kind}/${encodeURIComponent(id)}`;
   const suffix = returnTo ? "?return=" + encodeURIComponent(back) : "";

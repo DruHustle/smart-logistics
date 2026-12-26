@@ -37,6 +37,8 @@ import { DemoBar } from "./DemoAccess";
 import { SectionNav, WorkspacePending } from "./Workspace";
 import { safeSessionStorage } from "@/lib/storage";
 import { onesaLinks } from "@/lib/portal-account";
+// The first page's own title, read before any workspace page replaces it.
+const siteTitle = document.title;
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [path, navigate] = useLocation();
   const { user, logout } = useAuth();
@@ -69,6 +71,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     }, 0);
     return () => clearTimeout(timer);
   }, [path, current?.label, openDemo]);
+  useEffect(
+    () => () => {
+      document.title = siteTitle;
+    },
+    []
+  );
   const navigation = (
     <>
       <Link href="/" className="brand" onClick={closeForNavigation}>

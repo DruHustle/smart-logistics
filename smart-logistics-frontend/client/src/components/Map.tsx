@@ -316,6 +316,7 @@ export function MapView({
                   }}
                 >
                   <circle
+                    className={selectedId === a.id ? "is-selected" : undefined}
                     cx={(a.position.lng + 180) * 2}
                     cy={(90 - a.position.lat) * 2}
                     r={selectedId === a.id ? 10 : 7}

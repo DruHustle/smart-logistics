@@ -4,8 +4,11 @@ import { apiAuthService } from "./api-auth";
 import { requestJSON } from "./requests";
 import { readSource } from "@/contexts/DataContext";
 import {
+  forgetPlace,
   isOpenDemo,
   openSharedDemoAddress,
+  rememberedPlace,
+  rememberPlace,
   requestSignIn,
   takeSignInRequest,
 } from "./open-demo";
@@ -57,6 +60,38 @@ describe("open demo", () => {
     window.history.replaceState(null, "", "/demo#/login");
     openSharedDemoAddress();
     expect(window.location.hash).toBe("#/login");
+  });
+
+  it("keeps the page someone was signing in for", () => {
+    const from = (hash: string) => {
+      window.history.replaceState(null, "", "/" + hash);
+      rememberPlace();
+      return rememberedPlace();
+    };
+    const record = "/supply-chain/shipments/42?return=%2F";
+    expect(from("#" + record)).toBe(record);
+    expect(
+      from(`#/login?onesa=cancelled&returnTo=${encodeURIComponent("#" + record)}`)
+    ).toBe(record);
+    // The first page itself is no place, and a foreign address never becomes one.
+    for (const hash of ["", "#/", "#/login", "#//elsewhere.example"])
+      expect(from(hash), hash).toBeNull();
+    from("#" + record);
+    forgetPlace();
+    expect(rememberedPlace()).toBeNull();
+  });
+
+  it("is not left for a sign-in that was still being prepared", async () => {
+    localStorage.setItem("imsop_token", "kept");
+    fetch.mockImplementation(async () => {
+      window.history.replaceState(null, "", "/#/demo");
+      return Response.json({ url: "https://identity.example.test/authorize" });
+    });
+    await apiAuthService.startOnesa();
+    expect(fetch).toHaveBeenCalledOnce();
+    // Clearing the old sign-in is the last step before the page is left.
+    expect(localStorage.getItem("imsop_token")).toBe("kept");
+    localStorage.removeItem("imsop_token");
   });
 
   it("asks for sign-in once", () => {

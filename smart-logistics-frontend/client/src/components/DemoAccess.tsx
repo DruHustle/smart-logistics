@@ -1,11 +1,40 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "./ui/button";
-import { requestSignIn } from "@/lib/open-demo";
+import {
+  demoBase,
+  rememberedPlace,
+  rememberPlace,
+  requestSignIn,
+} from "@/lib/open-demo";
 import { routeFor } from "@/lib/routes";
 import { DEMO_AS_OF, formatTime } from "@/lib/workspace";
 
-/** Leaves the demo for the real sign-in, aimed at the same section. */
+/** Opens a demo page from the first page, keeping the visitor's place there. */
+export function DemoLink({
+  page = "",
+  className,
+  children,
+}: {
+  page?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      className={className}
+      href={`#${demoBase}${page}`}
+      onClick={rememberPlace}
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * Leaves the demo for the real sign-in, aimed at the page the visitor was
+ * signing in for, or else at the section they are looking at.
+ */
 function SignIn({ variant }: { variant?: "outline" }) {
   const [path, navigate] = useLocation();
   return (
@@ -16,7 +45,7 @@ function SignIn({ variant }: { variant?: "outline" }) {
       onClick={() => {
         requestSignIn();
         // Sample record numbers mean nothing in a real workspace.
-        navigate("~" + (routeFor(path)?.href ?? "/"));
+        navigate("~" + (rememberedPlace() ?? routeFor(path)?.href ?? "/"));
       }}
     >
       Sign in
@@ -32,7 +61,7 @@ export function DemoBar() {
         <strong>Demo with sample data</strong>
         <span> · As of {formatTime(DEMO_AS_OF)}</span>
       </p>
-      <Link href="~/">Leave demo</Link>
+      <Link href={"~" + (rememberedPlace() ?? "/")}>Leave demo</Link>
       <SignIn />
     </section>
   );
