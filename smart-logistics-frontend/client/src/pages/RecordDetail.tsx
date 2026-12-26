@@ -5,7 +5,8 @@ import { ShipmentQuotes } from "@/components/ShipmentQuotes";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "wouter";
 import { ReadError, readSource, useData } from "@/contexts/DataContext";
-import { demoShipments, demoOrders, demoEvents } from "@/lib/demo-data";
+import { demoEvents } from "@/lib/demo-data";
+import { AccountNeeded } from "@/components/DemoAccess";
 import {
   normalizeShipment,
   normalizeOrder,
@@ -13,6 +14,7 @@ import {
   OperationalOrder,
   TrackingEvent,
   eventLabel,
+  lateBy,
   formatTime,
   sourceLabel,
 } from "@/lib/workspace";
@@ -29,6 +31,19 @@ import { useHashQuery } from "@/lib/hash-location";
 const ShipmentChronology = lazy(
   () => import("@/components/ShipmentChronology")
 );
+/** The history of a sample shipment; one added in the demo has just begun. */
+const sampleEvents = (shipment: Shipment): TrackingEvent[] =>
+  shipment.provider === "workspace-operator" && shipment.createdAt
+    ? [
+        {
+          id: `${shipment.id}-1`,
+          provider: shipment.provider,
+          eventType: "shipment.created",
+          occurredAt: shipment.createdAt,
+          receivedAt: shipment.createdAt,
+        },
+      ]
+    : demoEvents(shipment.id);
 interface Props {
   kind: "shipments" | "orders";
   id: string;
@@ -44,7 +59,10 @@ export default function RecordDetail(props: Props) {
   );
 }
 function Detail({ kind, id, tracking = false }: Props) {
-  const { mode } = useData();
+  const { mode, shipments, orders, openDemo } = useData();
+  // Sample records come from the loaded list, so ones added in the demo open too.
+  const sample =
+    mode === "demo" ? (kind === "shipments" ? shipments : orders) : null;
   const { user } = useAuth();
   const [record, setRecord] = useState<Shipment | OperationalOrder | null>(
     null
@@ -74,13 +92,15 @@ function Detail({ kind, id, tracking = false }: Props) {
     setError(null);
     const load = async () => {
       try {
-        if (mode === "demo") {
-          const found = (
-            kind === "shipments" ? demoShipments : demoOrders
-          ).find(s => s.id === id);
+        if (sample) {
+          if (sample.status === "loading") return;
+          if (sample.status === "unavailable") throw new Error(sample.error);
+          const found = sample.items.find(s => s.id === id);
           if (!found) throw new ReadError(404, "Record not found.");
           setRecord(found);
-          setEvents(tracking ? demoEvents(id) : []);
+          setEvents(
+            tracking && "trackingNumber" in found ? sampleEvents(found) : []
+          );
         } else {
           const data = await readSource(
             `/api/operations/${kind}/${encodeURIComponent(id)}`,
@@ -105,7 +125,7 @@ function Detail({ kind, id, tracking = false }: Props) {
           setError(e instanceof Error ? e : new Error("Source unavailable."));
       } finally {
         clearTimeout(timeout);
-        if (!disposed) setLoading(false);
+        if (!disposed && sample?.status !== "loading") setLoading(false);
       }
     };
     void load();
@@ -114,7 +134,8 @@ function Detail({ kind, id, tracking = false }: Props) {
       clearTimeout(timeout);
       c.abort();
     };
-  }, [id, kind, mode, tracking, retry, eventPage]);
+  }, [id, kind, sample, tracking, retry, eventPage]);
+  const late = record && "trackingNumber" in record ? lateBy(record) : null;
   const isShipment = record && "trackingNumber" in record;
   const shipment = isShipment ? (record as Shipment) : null;
   const order = record && !isShipment ? (record as OperationalOrder) : null;
@@ -123,7 +144,10 @@ function Detail({ kind, id, tracking = false }: Props) {
   return (
     <>
       <Link className="record-link text-xs" href={back}>
-        ← Return to filtered {kind}
+        ←{" "}
+        {/^\/(\?|$)/.test(back)
+          ? "Back to overview"
+          : `Return to filtered ${kind}`}
       </Link>
       <PageHeader
         eyebrow={kind === "shipments" ? "Shipment" : "Order"}
@@ -133,7 +157,7 @@ function Detail({ kind, id, tracking = false }: Props) {
         titleAddon={record ? <StatusBadge value={record.status} /> : undefined}
         description={
           shipment
-            ? `${shipment.origin} → ${shipment.destination}${shipment.estimatedArrival ? " · Due " + formatTime(shipment.estimatedArrival) : ""}`
+            ? `${shipment.origin} → ${shipment.destination}${shipment.estimatedArrival ? " · Due " + formatTime(shipment.estimatedArrival) : ""}${late ? " · " + late : ""}`
             : kind === "shipments"
               ? "Shipment details, tracking history and next steps."
               : "Order details, status and next steps."
@@ -353,6 +377,14 @@ function Detail({ kind, id, tracking = false }: Props) {
               )}
             {kind === "shipments" && mode === "live" && (
               <ShipmentStock shipment={id} />
+            )}
+            {kind === "shipments" && openDemo && !tracking && (
+              <Panel title="Plan and dispatch">
+                <AccountNeeded>
+                  Quotes, drivers and warehouse stock work with your own
+                  records, so they need an account.
+                </AccountNeeded>
+              </Panel>
             )}
             <Panel title="Related records">
               <p className="muted text-sm">

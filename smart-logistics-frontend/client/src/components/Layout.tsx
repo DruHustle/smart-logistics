@@ -33,13 +33,14 @@ import { useData, awaitingWorkspace } from "@/contexts/DataContext";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { routes, permitted, routeFor } from "@/lib/routes";
 import NotificationCenter from "./NotificationCenter";
+import { DemoBar } from "./DemoAccess";
 import { SectionNav, WorkspacePending } from "./Workspace";
 import { safeSessionStorage } from "@/lib/storage";
 import { onesaLinks } from "@/lib/portal-account";
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [path, navigate] = useLocation();
   const { user, logout } = useAuth();
-  const { mode, setMode, demoIdentity, shipments } = useData();
+  const { mode, setMode, demoIdentity, shipments, openDemo } = useData();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const main = useRef<HTMLElement>(null);
@@ -61,13 +62,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     setOpen(false);
     if (current?.group)
       setCollapsed(prior => ({ ...prior, [current.group]: false }));
-    document.title = `${current?.label ?? "Page"} | Onesa Logistics`;
+    document.title = `${current?.label ?? "Page"}${openDemo ? " demo" : ""} | Onesa Logistics`;
     const timer = setTimeout(() => {
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(timer);
-  }, [path, current?.label]);
+  }, [path, current?.label, openDemo]);
   const navigation = (
     <>
       <Link href="/" className="brand" onClick={closeForNavigation}>
@@ -129,33 +130,35 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }
         )}
       </nav>
-      <div className="sidebar-footer">
-        <Link
-          href="/profile"
-          className="sidebar-profile"
-          onClick={closeForNavigation}
-        >
-          <span className="avatar-initial">
-            {user?.name
-              ?.split(" ")
-              .map(n => n[0])
-              .slice(0, 2)
-              .join("")}
-          </span>
-          <span>
-            <strong>{user?.name}</strong>
-            <small>{user?.role}</small>
-          </span>
-          <ChevronDown size={14} />
-        </Link>
-        <Link
-          href="/settings"
-          className="sidebar-preferences"
-          onClick={closeForNavigation}
-        >
-          Preferences
-        </Link>
-      </div>
+      {!openDemo && (
+        <div className="sidebar-footer">
+          <Link
+            href="/profile"
+            className="sidebar-profile"
+            onClick={closeForNavigation}
+          >
+            <span className="avatar-initial">
+              {user?.name
+                ?.split(" ")
+                .map(n => n[0])
+                .slice(0, 2)
+                .join("")}
+            </span>
+            <span>
+              <strong>{user?.name}</strong>
+              <small>{user?.role}</small>
+            </span>
+            <ChevronDown size={14} />
+          </Link>
+          <Link
+            href="/settings"
+            className="sidebar-preferences"
+            onClick={closeForNavigation}
+          >
+            Preferences
+          </Link>
+        </div>
+      )}
     </>
   );
   return (
@@ -173,6 +176,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </a>
       <aside className="sidebar">{navigation}</aside>
       <div className="shell-content">
+        {openDemo && <DemoBar />}
         <header className="shell-header">
           <div className="header-leading">
             <Sheet
@@ -227,64 +231,68 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
           <div className="header-actions">
-            <label className="header-select">
-              <span className="sr-only">Data mode</span>
-              <select
-                aria-label="Data mode"
-                value={mode}
-                onChange={async e => {
-                  const next = e.target.value as "live" | "demo";
-                  if (next === "live" && demoIdentity) {
-                    safeSessionStorage.setItem(
-                      "imsop:return-to",
-                      window.location.hash
-                    );
-                    await logout();
-                    navigate("/login?mode=live");
-                  } else setMode(next);
-                }}
-              >
-                <option value="live">Live</option>
-                <option value="demo">Demo</option>
-              </select>
-            </label>
+            {!openDemo && (
+              <label className="header-select">
+                <span className="sr-only">Data mode</span>
+                <select
+                  aria-label="Data mode"
+                  value={mode}
+                  onChange={async e => {
+                    const next = e.target.value as "live" | "demo";
+                    if (next === "live" && demoIdentity) {
+                      safeSessionStorage.setItem(
+                        "imsop:return-to",
+                        window.location.hash
+                      );
+                      await logout();
+                      navigate("/login?mode=live");
+                    } else setMode(next);
+                  }}
+                >
+                  <option value="live">Live</option>
+                  <option value="demo">Demo</option>
+                </select>
+              </label>
+            )}
             <ThemeSwitcher />
             <NotificationCenter />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="account-button"
-                  aria-label="Account menu"
-                >
-                  <span className="avatar-initial">
-                    {user?.name?.slice(0, 1)}
-                  </span>
-                  <span className="account-name">{user?.name}</span>
-                  <ChevronDown size={14} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
-                <DropdownMenuItem asChild>
-                  <Link href="/profile">
-                    <UserRound />
-                    Profile
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings">
-                    <Settings />
-                    Preferences
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout}>
-                  <LogOut />
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {!openDemo && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="account-button"
+                    aria-label="Account menu"
+                  >
+                    <span className="avatar-initial">
+                      {user?.name?.slice(0, 1)}
+                    </span>
+                    <span className="account-name">{user?.name}</span>
+                    <ChevronDown size={14} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                      <UserRound />
+                      Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings">
+                      <Settings />
+                      Preferences
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={logout}>
+                    <LogOut />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </header>
         <main

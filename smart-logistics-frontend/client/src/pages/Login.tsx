@@ -7,6 +7,7 @@ import {
   entryTitle,
 } from "@/components/Opening";
 import { useHashQuery } from "@/lib/hash-location";
+import { demoBase, takeSignInRequest } from "@/lib/open-demo";
 import { safeSessionStorage } from "@/lib/storage";
 import {
   hostedWorkspace,
@@ -22,7 +23,7 @@ import PublicPreview from "@/components/PublicPreview";
 import { Lock, Mail, Eye, EyeOff } from "lucide-react";
 import { EntryFooter } from "@/components/EntryFooter";
 import { apiAuthService } from "@/lib/api-auth";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
@@ -58,7 +59,6 @@ export default function Login() {
   const linkRequested = onesaEnabled && onesaResult === "link";
   // The hosted page needs no form unless two accounts are being linked.
   const showForm = !hostedWorkspace || signInMode === "demo" || linkRequested;
-  const preview = useRef<HTMLElement>(null);
   // The Sign in button speaks for itself on the hosted page; the status line
   // only appears when there is something to add.
   const signInStatus =
@@ -69,7 +69,9 @@ export default function Login() {
           ? "Sign in to view live data."
           : "Sign in with your workspace account to view live data."
         : hostedWorkspace
-          ? ""
+          ? isLoading
+            ? "Opening sign-in…"
+            : ""
           : "Live access requires an approved workspace.";
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -103,7 +105,9 @@ export default function Login() {
   };
 
   useEffect(() => {
-    if (onesaEnabled && resumeRegistration()) void signInWithOnesa();
+    if (!onesaEnabled) return;
+    const fromDemo = takeSignInRequest() && hostedWorkspace;
+    if (fromDemo || resumeRegistration()) void signInWithOnesa();
   }, [onesaEnabled]);
 
   async function signInWithOnesa(link = false, destination?: string, signup = false) {
@@ -191,7 +195,29 @@ export default function Login() {
       </div>
     );
 
-  if (!showForm)
+  if (!showForm) {
+    // Someone coming back to their own work signs in first; everyone else can
+    // look around first. Each action appears once.
+    const returning =
+      !!onesaResult ||
+      liveRequested ||
+      !!safeSessionStorage.getItem("imsop:session-expired") ||
+      !!safeSessionStorage.getItem("imsop:signout-pending");
+    const signIn = (className?: string) => (
+      <button
+        type="button"
+        className={className}
+        disabled={isLoading}
+        onClick={() => void signInWithOnesa()}
+      >
+        Sign in
+      </button>
+    );
+    const demo = (className?: string) => (
+      <a className={className} href={"#" + demoBase}>
+        Explore the demo
+      </a>
+    );
     return (
       <div className="entry-page">
         <main>
@@ -199,16 +225,7 @@ export default function Login() {
             <OpeningArt />
             <div className="opening-bar">
               <OnesaLockup size={30} tone="onDark" />
-              <button
-                type="button"
-                onClick={() => {
-                  // Routes live in the URL hash, so move without changing it.
-                  preview.current?.scrollIntoView();
-                  preview.current?.focus({ preventScroll: true });
-                }}
-              >
-                See inside
-              </button>
+              {returning ? demo() : signIn()}
             </div>
             <div className="opening-copy">
               <h1>{entryTitle}</h1>
@@ -216,27 +233,22 @@ export default function Login() {
               {notices}
               {status}
               <div className="opening-actions">
-                <button
-                  type="button"
-                  className="opening-primary"
-                  disabled={isLoading}
-                  onClick={() => void signInWithOnesa()}
-                >
-                  Sign in
-                </button>
+                {returning
+                  ? signIn("opening-primary")
+                  : demo("opening-primary")}
                 <button
                   type="button"
                   className="opening-secondary"
                   disabled={signUpWaiting}
                   onClick={signUp}
                 >
-                  Sign up
+                  Create account
                 </button>
               </div>
               {unavailable}
               <small>
-                Live data appears once an administrator adds you to a
-                workspace.{" "}
+                The demo is open to everyone. Live data appears once an
+                administrator adds you to a workspace.{" "}
                 <a
                   href={identityRegistration("admin")}
                   onClick={rememberRegistration}
@@ -246,15 +258,12 @@ export default function Login() {
               </small>
             </div>
           </div>
-          <PublicPreview
-            ref={preview}
-            disabled={isLoading}
-            signIn={destination => void signInWithOnesa(false, destination)}
-          />
+          <PublicPreview />
         </main>
         <EntryFooter />
       </div>
     );
+  }
 
   return (
     <EntrySplit headline>

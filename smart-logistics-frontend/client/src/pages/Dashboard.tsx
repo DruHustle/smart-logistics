@@ -14,7 +14,14 @@ import {
   EmptyState,
 } from "@/components/Workspace";
 import { EvidenceTimeline } from "@/components/Board";
-import { isException, DEMO_AS_OF } from "@/lib/workspace";
+import { ShipmentFinder } from "@/components/ShipmentFinder";
+import {
+  byUrgency,
+  isException,
+  lateBy,
+  formatTime,
+  DEMO_AS_OF,
+} from "@/lib/workspace";
 import { extractIdentifiers } from "@/lib/assistant";
 import { useHashQuery } from "@/lib/hash-location";
 import {
@@ -47,7 +54,7 @@ export default function Dashboard() {
     items = overviewItems(shipments.items, params, scope),
     scopedOrders = ordersInScope(orders.items, scope),
     ready = shipments.status === "ready";
-  const attention = items.filter(isException),
+  const attention = items.filter(isException).sort(byUrgency),
     active = items.filter(s => !["Delivered", "Cancelled"].includes(s.status)),
     pending = scopedOrders.filter(o => o.status === "Pending");
   const activity = shipmentActivity(
@@ -152,6 +159,17 @@ export default function Dashboard() {
               <option value="custom">Custom dates</option>
             </select>
           </label>
+        }
+      />
+      <ShipmentFinder
+        shipments={shipments.items}
+        examples={
+          mode === "demo"
+            ? [
+                ...shipments.items.filter(isException).sort(byUrgency),
+                ...shipments.items.filter(s => s.status === "Out for delivery"),
+              ].slice(0, 4)
+            : []
         }
       />
       {scope.period === "custom" && (
@@ -293,6 +311,108 @@ export default function Dashboard() {
       </div>
       <div className="overview-main">
         <Panel
+          title="Needs attention"
+          description="Exceptions first, then the longest delay"
+          actions={
+            <Link className="record-link text-xs" href={list("attention")}>
+              View all →
+            </Link>
+          }
+        >
+          {!ready ? (
+            <SourceState source={shipments} />
+          ) : attention.length ? (
+            <div className="exception-cards">
+              {attention.slice(0, 3).map(s => (
+                <article key={s.id}>
+                  <div className="flex justify-between gap-2">
+                    <Link className="record-link" href={detail(s.id)}>
+                      {s.trackingNumber}
+                    </Link>
+                    <StatusBadge value={s.status} />
+                  </div>
+                  <p>
+                    {s.origin} → {s.destination}
+                  </p>
+                  <p>
+                    Expected {formatTime(s.estimatedArrival)}
+                    {lateBy(s) && <strong> · {lateBy(s)}</strong>}
+                  </p>
+                  <Freshness shipment={s} />
+                </article>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="No recorded exceptions"
+              description="No delayed or exception shipments in this selection."
+            />
+          )}
+        </Panel>
+        <Panel
+          title="Shipment locations"
+          description={`${located.length} of ${items.length} shipments have a reported position`}
+          className={`overview-map-panel ${mapExpanded ? "is-expanded" : ""}`}
+          actions={
+            <Button
+              className="mobile-map-toggle"
+              size="sm"
+              variant="outline"
+              aria-expanded={mapExpanded}
+              onClick={() => setMapExpanded(v => !v)}
+            >
+              {mapExpanded ? "Collapse map" : "Explore map"}
+            </Button>
+          }
+        >
+          <div className="overview-map-content">
+            {source ? (
+              <SourceState
+                source={{ ...shipments, items }}
+                empty="No matching shipments"
+              />
+            ) : (
+              <Suspense fallback={<p role="status">Loading shipment map…</p>}>
+                <ShipmentMap
+                  assets={assets}
+                  selectedId={selected?.id}
+                  onSelect={select}
+                  compact
+                />
+              </Suspense>
+            )}
+            {selected && (
+              <div className="map-record-context" aria-live="polite">
+                <div className="flex justify-between gap-2">
+                  <strong>{selected.trackingNumber}</strong>
+                  <StatusBadge value={selected.status} />
+                </div>
+                <p>
+                  {selected.origin} → {selected.destination}
+                </p>
+                <p>
+                  Expected {formatTime(selected.estimatedArrival)}
+                  {lateBy(selected) && ` · ${lateBy(selected)}`}
+                </p>
+                <Freshness shipment={selected} />
+                <Link className="record-link" href={detail(selected.id)}>
+                  Open shipment →
+                </Link>
+              </div>
+            )}
+            <div className="spatial-legend">
+              {statusGroups(located).map(g => (
+                <span key={g.status}>
+                  <i style={{ background: statusColor(g.status) }} />
+                  {g.status}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Panel>
+      </div>
+      <div className="overview-lower">
+        <Panel
           title="Shipment activity"
           description={`Shipments created per ${activity.bucket} (UTC)`}
           className="overview-chart-panel"
@@ -350,65 +470,6 @@ export default function Dashboard() {
           </p>
         </Panel>
         <Panel
-          title="Shipment locations"
-          description={`${located.length} of ${items.length} shipments have a reported position`}
-          className={`overview-map-panel ${mapExpanded ? "is-expanded" : ""}`}
-          actions={
-            <Button
-              className="mobile-map-toggle"
-              size="sm"
-              variant="outline"
-              aria-expanded={mapExpanded}
-              onClick={() => setMapExpanded(v => !v)}
-            >
-              {mapExpanded ? "Collapse map" : "Explore map"}
-            </Button>
-          }
-        >
-          <div className="overview-map-content">
-            {source ? (
-              <SourceState
-                source={{ ...shipments, items }}
-                empty="No matching shipments"
-              />
-            ) : (
-              <Suspense fallback={<p role="status">Loading shipment map…</p>}>
-                <ShipmentMap
-                  assets={assets}
-                  selectedId={selected?.id}
-                  onSelect={select}
-                  compact
-                />
-              </Suspense>
-            )}
-            {selected && (
-              <div className="map-record-context" aria-live="polite">
-                <div className="flex justify-between gap-2">
-                  <strong>{selected.trackingNumber}</strong>
-                  <StatusBadge value={selected.status} />
-                </div>
-                <p>
-                  {selected.origin} → {selected.destination}
-                </p>
-                <Freshness shipment={selected} />
-                <Link className="record-link" href={detail(selected.id)}>
-                  Open shipment →
-                </Link>
-              </div>
-            )}
-            <div className="spatial-legend">
-              {statusGroups(located).map(g => (
-                <span key={g.status}>
-                  <i style={{ background: statusColor(g.status) }} />
-                  {g.status}
-                </span>
-              ))}
-            </div>
-          </div>
-        </Panel>
-      </div>
-      <div className="overview-lower">
-        <Panel
           title="Shipment status"
           description="Shipments in the selected dates by status"
           className="overview-status-panel"
@@ -430,43 +491,6 @@ export default function Dashboard() {
                 }
               />
             </Suspense>
-          )}
-        </Panel>
-        <Panel
-          title="Needs attention"
-          actions={
-            <Link className="record-link text-xs" href={list("attention")}>
-              View all →
-            </Link>
-          }
-        >
-          {!ready ? (
-            <SourceState source={shipments} />
-          ) : attention.length ? (
-            <div className="exception-cards">
-              {attention.slice(0, 3).map(s => (
-                <article key={s.id}>
-                  <div className="flex justify-between gap-2">
-                    <Link className="record-link" href={detail(s.id)}>
-                      {s.trackingNumber}
-                    </Link>
-                    <StatusBadge value={s.status} />
-                  </div>
-                  <p>
-                    {s.origin} → {s.destination}
-                  </p>
-                  <Freshness shipment={s} />
-                  <Link className="record-link text-xs" href={detail(s.id)}>
-                    Review shipment →
-                  </Link>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              title="No recorded exceptions"
-              description="No delayed or exception shipments in this selection."
-            />
           )}
         </Panel>
         <Panel title="Ask your data">

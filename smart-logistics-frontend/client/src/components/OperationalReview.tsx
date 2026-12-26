@@ -3,7 +3,7 @@ import { requestJSON } from "@/lib/requests";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { readSource } from "@/contexts/DataContext";
-import { API_ORIGIN } from "@/lib/api-origin";
+import { workspaceFetch } from "@/lib/api-origin";
 import { formatTime } from "@/lib/workspace";
 import { Panel, StatusBadge } from "./Workspace";
 import { Button } from "./ui/button";
@@ -99,8 +99,8 @@ export function OperationalReview() {
     const c = new AbortController(),
       t = setTimeout(() => c.abort(), 10000);
     try {
-      const response = await fetch(
-        `${API_ORIGIN}/api/operations/reviews/${selected.id}/actions`,
+      const response = await workspaceFetch(
+        `/api/operations/reviews/${selected.id}/actions`,
         {
           method: "POST",
           credentials: "include",

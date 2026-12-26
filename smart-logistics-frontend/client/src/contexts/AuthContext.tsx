@@ -30,7 +30,7 @@ function clearSensitiveState(user?: User | null, logout = false) {
   }
 }
 
-interface AuthContextType {
+export interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -49,7 +49,9 @@ interface AuthContextType {
   changePassword: (c: string, n: string) => Promise<AuthResponse>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(
+  undefined
+);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);

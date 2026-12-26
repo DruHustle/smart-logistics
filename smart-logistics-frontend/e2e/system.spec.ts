@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { isolate, loginDemo, navigate } from "./helpers";
+import { isolate, loginDemo, navigate, sampleDay } from "./helpers";
 import { readFile } from "node:fs/promises";
 test.beforeEach(async ({ page }) => isolate(page));
 for (const role of ["admin", "engineer", "analyst", "demo"] as const) {
@@ -44,7 +44,7 @@ test("filters, summaries, map markers, pagination and exports share their visibl
 }) => {
   await loginDemo(page);
   await navigate(page, "Shipments");
-  await expect(page.getByText("12 matching · 2 need attention")).toBeVisible();
+  await expect(page.getByText("20 matching · 3 need attention")).toBeVisible();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   await page.getByRole("button", { name: "Previous", exact: true }).click();
@@ -59,15 +59,15 @@ test("filters, summaries, map markers, pagination and exports share their visibl
       .click();
   await page
     .getByRole("combobox", { name: "Carrier", exact: true })
-    .selectOption("Maersk");
+    .selectOption("Brinmarra Ocean Line");
   await page
     .getByRole("combobox", { name: "Transport mode", exact: true })
     .selectOption("Sea");
-  await page.getByLabel("Created from").fill("2026-10-10");
-  await page.getByLabel("Created through").fill("2026-10-10");
+  await page.getByLabel("Created from").fill(sampleDay(-17));
+  await page.getByLabel("Created through").fill(sampleDay(-17));
   await page.getByRole("button", { name: "Map", exact: true }).click();
   await expect(
-    page.getByText("Latitude 31.23 · Longitude 121.47")
+    page.getByText("Latitude 11.2 · Longitude 57.8")
   ).toBeVisible();
   await expect(
     page.getByRole("group", { name: /Geographic longitude/ })
@@ -80,11 +80,11 @@ test("filters, summaries, map markers, pagination and exports share their visibl
   expect(data).toContain("DEMONSTRATION");
   expect(data).toContain("SHP-8829");
   expect(data).not.toContain("SHP-9921");
-  expect(data).toContain("2026-10-26T09:00:00.000Z");
+  expect(data).toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:00:00\.000Z/);
   await page
     .getByRole("button", { name: "Reset filters", exact: true })
     .click();
-  await expect(page.getByText("12 matching · 2 need attention")).toBeVisible();
+  await expect(page.getByText("20 matching · 3 need attention")).toBeVisible();
 });
 test("shipment details, events, reload and return preserve list filters and history", async ({
   page,
@@ -98,9 +98,7 @@ test("shipment details, events, reload and return preserve list filters and hist
     .click();
   await expect(page.getByRole("heading", { name: "SHP-9921" })).toBeVisible();
   await page.getByRole("link", { name: "Tracking", exact: true }).click();
-  await expect(
-    page.getByText("Occurred: Oct 24, 2026, 6:00 AM UTC")
-  ).toBeVisible();
+  await expect(page.getByText(/^Occurred: .+, 9:45 AM UTC$/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "SHP-9921" })).toBeVisible();
   await page
@@ -225,7 +223,7 @@ test("demo notifications persist read state, link to records, and honor preferen
   page,
 }) => {
   await loginDemo(page);
-  await page.getByRole("button", { name: "Notifications, 2 unread" }).click();
+  await page.getByRole("button", { name: "Notifications, 3 unread" }).click();
   await page.getByRole("button", { name: "Mark all read" }).click();
   await page.keyboard.press("Escape");
   await page.reload();
@@ -250,11 +248,11 @@ test("analytics date scope changes calculations and export records", async ({
 }) => {
   await loginDemo(page);
   await navigate(page, "Analytics");
-  await page.getByLabel("Created from").fill("2026-10-10");
-  await page.getByLabel("Created through").fill("2026-10-10");
+  await page.getByLabel("Created from").fill(sampleDay(-17));
+  await page.getByLabel("Created through").fill(sampleDay(-17));
   await expect(
     page.getByRole("button", {
-      name: "Filter carrier Maersk, 1 shipments",
+      name: "Filter carrier Brinmarra Ocean Line, 1 shipments",
       exact: true,
     })
   ).toBeVisible();

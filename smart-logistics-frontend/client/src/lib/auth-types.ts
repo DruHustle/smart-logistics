@@ -4,6 +4,8 @@ export interface User {
   name: string;
   role: "admin" | "engineer" | "analyst" | "user";
   avatar?: string;
+  /** Only the open demo sets this; it hides pages that need an account. */
+  visitor?: true;
 }
 
 export interface AuthResponse {

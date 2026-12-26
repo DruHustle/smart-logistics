@@ -7,8 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
 import { usePreferences } from "@/contexts/ThemeContext";
-import { safeLocalStorage } from "@/lib/storage";
-import { isException, formatTime } from "@/lib/workspace";
+import { byUrgency, isException, formatTime } from "@/lib/workspace";
 export default function NotificationCenter() {
   const { user } = useAuth();
   const { mode } = useData();
@@ -16,14 +15,14 @@ export default function NotificationCenter() {
 }
 function ScopedNotifications() {
   const { user } = useAuth();
-  const { mode, shipments, scope } = useData();
+  const { mode, shipments, scope, store, openDemo } = useData();
   const { preferences } = usePreferences();
   const key = `imsop:notifications:${scope}:${mode}`;
   const [open, setOpen] = useState(false);
   const [stored, setStored] = useState<{ read: string[]; dismissed: string[] }>(
     () => {
       try {
-        const v = JSON.parse(safeLocalStorage.getItem(key) || "{}");
+        const v = JSON.parse(store.getItem(key) || "{}");
         return {
           read: Array.isArray(v.read)
             ? v.read.filter((s: unknown) => typeof s === "string")
@@ -39,12 +38,13 @@ function ScopedNotifications() {
   );
   const update = (next: typeof stored) => {
     setStored(next);
-    safeLocalStorage.setItem(key, JSON.stringify(next));
+    store.setItem(key, JSON.stringify(next));
   };
   const items =
     mode === "demo" && preferences.shipmentNotifications
       ? shipments.items
           .filter(isException)
+          .sort(byUrgency)
           .filter(s => !stored.dismissed.includes(s.id))
       : [];
   const unread = items.filter(s => !stored.read.includes(s.id)).length;
@@ -71,9 +71,11 @@ function ScopedNotifications() {
             <div className="p-4">
               <h2>Notifications</h2>
               <p className="muted text-xs mt-1">
-                {mode === "demo"
-                  ? "Demo shipment alerts · scoped to your account"
-                  : "Live notification delivery is not configured."}
+                {openDemo
+                  ? "Alerts for the sample shipments"
+                  : mode === "demo"
+                    ? "Demo shipment alerts · scoped to your account"
+                    : "Live notification delivery is not configured."}
               </p>
             </div>
             {items.length ? (

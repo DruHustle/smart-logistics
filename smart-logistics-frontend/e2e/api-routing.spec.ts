@@ -94,7 +94,7 @@ test("slow live sources start loading and obsolete reads cannot replace Demo dat
   await expect(page.getByText("Loading records…")).toBeVisible();
   await expect(page.getByText("SHP-8829", { exact: true })).toBeHidden();
   await page.getByLabel("Data mode", { exact: true }).selectOption("demo");
-  await expect(page.getByText("12 matching · 2 need attention")).toBeVisible();
+  await expect(page.getByText("20 matching · 3 need attention")).toBeVisible();
   release();
   await expect(page.getByText("LIVE-TRACK-77", { exact: true })).toBeHidden();
   await navigate(page, "Assistant");

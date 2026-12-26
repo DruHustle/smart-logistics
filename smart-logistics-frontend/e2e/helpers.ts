@@ -24,6 +24,12 @@ export const liveOrder = {
   status: "pending",
   createdAt: "2026-10-21T08:00:00Z",
 };
+/** A UTC day around today, for the sample records that move with the clock. */
+export const sampleDay = (offset: number) => {
+  const day = new Date();
+  day.setUTCDate(day.getUTCDate() + offset);
+  return day.toISOString().slice(0, 10);
+};
 export async function isolate(page: Page) {
   await page.route("**/api/**", route =>
     route.fulfill({
