@@ -1317,7 +1317,7 @@
 /* Board layouts use the established theme, accent and semantic colour tokens. */
 
 /* Operational graphics inherit the existing theme and status palette. */
-.graphical-overview { display:grid; gap:14px; min-width:0; }
+.graphical-overview { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; }
 .graphical-overview > .page-header, .graphical-overview > .source-note { margin-bottom:0; }
 .overview-period { min-width:150px; }
 .overview-kpis .metric { position:relative; min-height:116px; padding-bottom:32px; }
@@ -1325,7 +1325,7 @@
 .metric-visual progress { display:block; width:100%; height:5px; accent-color:var(--primary); margin-top:5px; }
 .metric-visual .attention-progress { accent-color:var(--warn); }
 .kpi-sparkline { width:100%; height:22px; display:block; }
-.overview-main { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:14px; }
+.overview-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:14px; }
 .overview-main .panel-header { padding:14px 16px; }
 .overview-main .panel-body { padding:14px 16px; }
 .overview-main .panel { min-width:0; }
@@ -1339,7 +1339,7 @@
 .chart-values { font-size:14px; color:var(--muted-foreground); margin-bottom:6px; }
 .chart-values summary { cursor:pointer; }
 .chart-values .compact-table-wrap { max-height:220px; overflow:auto; margin-top:10px; }
-.overview-lower { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr); gap:14px; }
+.overview-lower { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr); gap:14px; }
 .overview-lower .panel { min-width:0; }
 .overview-lower .panel-header { padding:14px 16px; }
 .overview-lower .panel-body { padding:14px 16px 16px; }
@@ -1361,7 +1361,11 @@
 .segmented button:first-child { border-radius:5px 0 0 5px; }
 .segmented button:last-child { border-radius:0 5px 5px 0; }
 .geographic-map { border:1px solid var(--border); border-radius:5px; overflow:hidden; }
-.geographic-map svg { display:block; width:100%; height:240px; }
+.geographic-map svg { display:block; width:100%; height:auto; aspect-ratio:2 / 1; max-height:420px; }
+.map-fallback.geographic-map { min-height:0; }
+@media(max-width:767px) { .geographic-map circle { r:12px; } .geographic-map circle.is-selected { r:17px; } }
+.shipment-chronology .shipment-spatial { margin-top:14px; }
+.geographic-map .land { fill:color-mix(in srgb,var(--muted-foreground) 24%,var(--background)); stroke:var(--background); }
 .geographic-map a:focus circle { stroke:var(--foreground); stroke-width:4; }
 .provider-map { height:270px; border-radius:5px; }
 .spatial-note { font-size:13px; line-height:1.45; margin:7px 0; }
@@ -1377,7 +1381,7 @@
 .shipment-globe:active { cursor:grabbing; }
 .globe-controls { display:flex; gap:5px; margin:6px 0; }
 .globe-controls button { height:27px; font-size:14px; }
-@media(min-width:1450px) { .donut-plot { width:190px; height:210px; } .activity-plot { height:280px; } .geographic-map svg,.shipment-globe { height:260px; } }
+@media(min-width:1450px) { .donut-plot { width:190px; height:210px; } .activity-plot { height:280px; } .shipment-globe { height:260px; } }
 @media(max-width:1100px) { .overview-lower { grid-template-columns:1fr 1fr; } .overview-lower > :last-child { grid-column:1 / -1; } }
 @media(max-width:900px) { .overview-main { grid-template-columns:1fr; } .overview-lower { grid-template-columns:1fr; } .overview-lower > :last-child { grid-column:auto; } .mobile-map-toggle { display:inline-flex; } .overview-map-content { display:none; } .is-expanded .overview-map-content { display:block; } .activity-plot { height:240px; } .overview-kpis .metric { min-height:120px; padding-bottom:15px; } .overview-status { flex-wrap:nowrap; } .donut-plot { width:170px; flex-shrink:0; } }
 @media(prefers-reduced-motion:no-preference) { .map-record-context,.exception-cards article { animation:context-reveal .18s ease-out; } @keyframes context-reveal { from { opacity:.5; transform:translateY(3px); } to {opacity:1; transform:translateY(0);} } }
@@ -1668,9 +1672,8 @@ fieldset.shipment-card, section.shipment-card { display: grid; gap: 12px; }
 .entry-features h3 { margin-top: 1.25rem; font-size: 1.25rem; font-weight: 650; line-height: 1.3; letter-spacing: -.015em; }
 .entry-features li:first-child h3 { font-size: clamp(1.375rem, 1.1rem + .9vw, 1.875rem); }
 .entry-features p { margin-top: .25rem; color: var(--muted-foreground); font-size: 1rem; }
-.entry-features button { min-height: 2.75rem; color: var(--primary); font-size: 1rem; font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
-.entry-features button:hover:not(:disabled) { text-decoration-thickness: 2px; }
-.entry-features button:disabled { opacity: .7; }
+.entry-features a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--primary); font-size: 1rem; font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+.entry-features a:hover { text-decoration-thickness: 2px; }
 .entry-more { margin-top: clamp(3rem, 6vw, 5rem); border-bottom: 1px solid var(--border); }
 .entry-more details { border-top: 1px solid var(--border); }
 .entry-more summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; padding-block: .75rem; font-size: 1.125rem; font-weight: 650; cursor: pointer; list-style: none; }
@@ -1678,14 +1681,6 @@ fieldset.shipment-card, section.shipment-card { display: grid; gap: 12px; }
 .entry-more summary::after { content: ""; flex: none; width: .55rem; height: .55rem; margin-right: .25rem; border-right: 2px solid var(--primary); border-bottom: 2px solid var(--primary); transform: rotate(45deg); transition: transform .15s ease; }
 .entry-more details[open] > summary::after { transform: rotate(-135deg); }
 .entry-more details > p { max-width: 40rem; margin-bottom: 1rem; color: var(--muted-foreground); }
-.entry-more label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: 1rem; font-weight: 600; }
-.entry-more select { min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font-size: 1rem; }
-.entry-table { overflow: auto; margin-bottom: 1.5rem; border: 1px solid var(--border); border-radius: 12px; }
-.entry-table table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9375rem; }
-.entry-table th, .entry-table td { padding: .75rem 1rem; }
-.entry-table thead th { background: var(--muted); color: var(--muted-foreground); font-size: .875rem; font-weight: 600; }
-.entry-table tbody tr + tr { border-top: 1px solid var(--border); }
-.entry-table tbody th { font-weight: 600; white-space: nowrap; }
 
 .entry-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; padding-block: 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); font-size: .9375rem; }
 .entry-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
@@ -1741,4 +1736,34 @@ fieldset.shipment-card, section.shipment-card { display: grid; gap: 12px; }
 @media (forced-colors: active) {
   .entry-art { display: none; }
   .entry-submit, .entry-notice { border: 1px solid; }
+}
+
+/* ── Finding a shipment, and the open demo ───────────────────────────────
+   The overview starts with the question people arrive with. The demo bar
+   stays in view above the workspace header on every page. */
+.shipment-finder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.shipment-finder label { display: block; margin-bottom: 6px; font-weight: 650; }
+.shipment-finder form > div { position: relative; display: flex; gap: 8px; }
+.shipment-finder form svg { position: absolute; left: 14px; top: 50%; color: var(--muted-foreground); transform: translateY(-50%); pointer-events: none; }
+.shipment-finder input { flex: 1; min-width: 0; height: 46px; padding: 0 12px 0 42px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); font-size: 16px; }
+.shipment-finder button { height: 46px; padding-inline: 22px; font-size: 15px; }
+.shipment-finder > p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; color: var(--muted-foreground); }
+.shipment-finder > p a { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--primary); font-weight: 600; }
+.shipment-finder > p a:hover { border-color: var(--primary); }
+.exception-cards article > p strong { color: var(--bad); font-weight: 650; white-space: nowrap; }
+
+.demo-bar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 8px 18px; min-height: 48px; padding: 6px 26px; background: var(--sidebar); color: #f0f6fc; font-size: 14px; }
+.demo-bar > p { flex: 1; min-width: 0; }
+.demo-bar > p > span { color: #b7c9da; }
+.demo-bar > a { display: inline-flex; align-items: center; min-height: 36px; color: #f0f6fc; font-weight: 550; text-decoration: underline; text-underline-offset: .25em; }
+.demo-bar > button { background: #5ed3e4; color: #102332; font-weight: 650; }
+.demo-bar > button:hover { background: #86e0ec; }
+.demo-bar :focus-visible { outline-color: #f0f6fc; }
+.demo-bar + .shell-header { top: 48px; }
+.account-needed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.account-needed > p { flex: 1 1 260px; max-width: 60ch; color: var(--muted-foreground); }
+.main-content > .account-needed { padding: 20px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+@media (max-width: 767px) {
+  .demo-bar { gap: 6px 12px; padding: 6px 12px; }
+  .demo-bar > p > span { display: none; }
 }

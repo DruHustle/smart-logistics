@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PackagePlus } from "lucide-react";
-import { requestJSON } from "@/lib/requests";
+import { useData } from "@/contexts/DataContext";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +17,7 @@ export function CreateShipment({
 }: {
   onCreated: (id: string) => void;
 }) {
+  const { openDemo, shipmentProviders, createShipment } = useData();
   const [open, setOpen] = useState(false),
     [providers, setProviders] = useState<string[]>([]),
     [provider, setProvider] = useState(""),
@@ -31,9 +32,9 @@ export function CreateShipment({
     if (!open) return;
     let current = true;
     setMessage("");
-    requestJSON("/api/operations/shipment-providers")
-      .then((data: { providers: string[] }) => {
-        if (current) setProviders(data.providers);
+    shipmentProviders()
+      .then(names => {
+        if (current) setProviders(names);
       })
       .catch((e: Error) => {
         if (current) setMessage(e.message);
@@ -61,13 +62,7 @@ export function CreateShipment({
     setBusy(true);
     setMessage("");
     try {
-      const result = await requestJSON(
-        "/api/operations/shipments",
-        "POST",
-        body,
-        key.current.value
-      );
-      onCreated(String(result.id));
+      onCreated(await createShipment(body, key.current.value));
       setOpen(false);
       setReference("");
       setOrigin("");
@@ -103,8 +98,9 @@ export function CreateShipment({
         <DialogHeader>
           <DialogTitle>Create shipment</DialogTitle>
           <DialogDescription>
-            Record a shipment in this workspace. Carrier updates appear once a
-            connected source reports on the same tracking reference.
+            {openDemo
+              ? "Try it with your own route. In the demo the shipment stays in this tab and disappears when you reload."
+              : "Record a shipment in this workspace. Carrier updates appear once a connected source reports on the same tracking reference."}
           </DialogDescription>
         </DialogHeader>
         <form

@@ -30,7 +30,7 @@ for (const [width, height] of [
   [375, 667],
   [320, 568],
 ] as const)
-  test(`sign-in is in the first view at ${width}x${height}`, async ({
+  test(`the demo and sign-in are in the first view at ${width}x${height}`, async ({
     page,
     baseURL,
   }) => {
@@ -43,19 +43,24 @@ for (const [width, height] of [
       page.getByText("Live data appears once an administrator adds you")
     ).toBeVisible();
     expect(await fitsWidth(page)).toBe(true);
-    // The quiet action stays on the same row as the product name.
+    const demo = page.getByRole("link", { name: "Explore the demo", exact: true });
+    await expect(demo).toBeInViewport({ ratio: 1 });
+    await expect(demo).toHaveAttribute("href", "#/demo");
+    await expect(
+      page.getByRole("button", { name: "Create account", exact: true })
+    ).toBeInViewport({ ratio: 1 });
+    // Sign-in stays on the same row as the product name.
     const lockup = await page
       .getByRole("img", { name: "Onesa Logistics" })
       .first()
       .boundingBox();
-    const inside = await page
-      .getByRole("button", { name: "See inside", exact: true })
-      .boundingBox();
-    expect(inside!.x).toBeGreaterThan(lockup!.x + lockup!.width);
-    expect(inside!.y).toBeLessThan(lockup!.y + lockup!.height);
+    const box = await signIn.boundingBox();
+    expect(box!.x).toBeGreaterThan(lockup!.x + lockup!.width);
+    expect(box!.y).toBeLessThan(lockup!.y + lockup!.height);
     // Text at twice the size still reflows into one column.
     await page.addStyleTag({ content: "html { font-size: 200% }" });
     await expect(signIn).toBeVisible();
+    await expect(demo).toBeVisible();
     expect(await fitsWidth(page)).toBe(true);
   });
 
@@ -74,18 +79,16 @@ for (const colorScheme of ["light", "dark"] as const)
     expect(results.violations.map(v => v.id)).toEqual([]);
   });
 
-test("the tour opens from the first view and shows labelled sample screens", async ({
+test("the tour shows sample screens and each one opens in the demo", async ({
   page,
   baseURL,
 }) => {
   await openHosted(page, baseURL, "/#/login");
-  await page.getByRole("button", { name: "See inside", exact: true }).click();
   await expect(
     page.getByRole("heading", { level: 2, name: "Made for freight teams" })
-  ).toBeInViewport();
-  await expect(page).toHaveURL(/#\/login$/);
+  ).toBeVisible();
   await expect(
-    page.getByText("Real screens, filled with sample data.")
+    page.getByText("Open any screen with sample data. No account needed.")
   ).toBeVisible();
   const screens = page.locator(".entry-features img");
   await expect(screens).toHaveCount(6);
@@ -95,6 +98,22 @@ test("the tour opens from the first view and shows labelled sample screens", asy
       .poll(() => screen.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
     await expect(screen).toHaveAttribute("alt", /sample/);
+  }
+  for (const [area, title] of [
+    ["operational overview", "Operational overview"],
+    ["shipment tracking", "Shipments"],
+    ["order management", "Orders"],
+    ["logistics analytics", "Analytics"],
+    ["exception review", "Recommendations"],
+    ["logistics assistant", "Assistant"],
+  ]) {
+    await page
+      .getByRole("link", { name: `Open in the demo (${area})`, exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: title, exact: true })
+    ).toBeVisible();
+    await page.goBack();
   }
 });
 

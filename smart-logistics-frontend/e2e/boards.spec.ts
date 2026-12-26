@@ -35,15 +35,15 @@ test("the eight-tab shell highlights only the current tab and group controls wor
   ).toBeHidden();
   await navigate(page, "Orders");
   await page
-    .getByRole("button", { name: "Preview ORD-2026-1041", exact: true })
+    .getByRole("button", { name: "Preview ORD-1049", exact: true })
     .filter({ visible: true })
     .click();
   await expect(
-    page.getByRole("complementary", { name: "Preview ORD-2026-1041" })
-  ).toContainText("0.00");
+    page.getByRole("complementary", { name: "Preview ORD-1049" })
+  ).toContainText("3275.00");
   await expect(
-    page.getByRole("complementary", { name: "Preview ORD-2026-1041" })
-  ).toContainText("Currency unknown");
+    page.getByRole("complementary", { name: "Preview ORD-1049" })
+  ).toContainText("EUR");
 });
 test("demo reviews persist explicit local actions and comparisons show each requested record", async ({
   page,

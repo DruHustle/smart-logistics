@@ -1,4 +1,6 @@
+import { openSharedDemoAddress } from "./lib/open-demo";
 import { captureResetToken } from "./lib/recovery";
+openSharedDemoAddress();
 captureResetToken();
 window.addEventListener("hashchange", captureResetToken);
 import { createRoot } from "react-dom/client";

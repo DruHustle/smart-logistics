@@ -5,20 +5,17 @@ test("graphical overview keeps scopes, chart totals, locations and selected reco
   page,
 }) => {
   await loginDemo(page);
-  await expect(page.locator(".overview-kpis .metric").first()).toContainText(
-    "12"
-  );
+  const total = page.locator(".overview-kpis .metric strong").first();
+  await expect(total).toHaveText("20");
   await expect(
     page.getByRole("figure", {
-      name: /Shipment activity by UTC day. 12 created/,
+      name: /Shipment activity by UTC day. 20 created/,
     })
   ).toBeVisible();
   await page.getByLabel("Overview period", { exact: true }).selectOption("7");
-  await expect(page.locator(".overview-kpis .metric").first()).toContainText(
-    "2"
-  );
+  await expect(total).toHaveText("9");
   await expect(
-    page.getByRole("figure", { name: /Status distribution, 2 shipments/ })
+    page.getByRole("figure", { name: /Status distribution, 9 shipments/ })
   ).toBeVisible();
   if ((page.viewportSize()?.width ?? 1200) < 901)
     await page
@@ -28,7 +25,7 @@ test("graphical overview keeps scopes, chart totals, locations and selected reco
     page
       .getByLabel("Inspect shipment location", { exact: true })
       .locator("option")
-  ).toHaveCount(2);
+  ).toHaveCount(5);
   await page.getByLabel("Overview period", { exact: true }).selectOption("30");
   await page
     .getByLabel("Inspect shipment location", { exact: true })
@@ -41,23 +38,19 @@ test("graphical overview keeps scopes, chart totals, locations and selected reco
   await expect(
     page.getByRole("heading", { name: "SHP-9921", exact: true })
   ).toBeVisible();
-  await page.getByRole("link", { name: /Return to filtered/ }).click();
+  await page.getByRole("link", { name: "Back to overview" }).click();
   await expect(page.getByLabel("Overview period", { exact: true })).toHaveValue(
     "30"
   );
-  await page.getByRole("button", { name: "Delayed 1", exact: true }).click();
-  await expect(page.locator(".overview-kpis .metric").first()).toContainText(
-    "1"
-  );
+  await page.getByRole("button", { name: "Delayed 2", exact: true }).click();
+  await expect(total).toHaveText("2");
   await expect(
-    page.getByRole("figure", { name: /Status distribution, 1 shipments/ })
+    page.getByRole("figure", { name: /Status distribution, 2 shipments/ })
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Clear record filters", exact: true })
     .click();
-  await expect(page.locator(".overview-kpis .metric").first()).toContainText(
-    "12"
-  );
+  await expect(total).toHaveText("20");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "3D globe", exact: true }).click();
   await expect(page.locator(".shipment-globe, .geographic-map")).toBeVisible();
@@ -124,10 +117,10 @@ test("unique workspace visuals support selecting evidence and filtering records"
     "Pending"
   );
   await navigate(page, "Analytics");
-  await page.getByRole("button", { name: /Filter carrier Maersk,/ }).click();
+  await page.getByRole("button", { name: /Filter carrier Brinmarra Ocean Line,/ }).click();
   await expect(
     page.getByRole("combobox", { name: "Carrier", exact: true })
-  ).toHaveValue("Maersk");
+  ).toHaveValue("Brinmarra Ocean Line");
   await navigate(page, "Recommendations");
   await page
     .getByRole("button", { name: "Oldest evidence first", exact: true })

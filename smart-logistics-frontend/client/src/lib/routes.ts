@@ -105,7 +105,9 @@ export const routes = [
   },
 ];
 export const permitted = (route: (typeof routes)[number], user: User | null) =>
-  !!user && route.roles.includes(user.role);
+  !!user &&
+  route.roles.includes(user.role) &&
+  !(user.visitor && ["Infrastructure", "Account"].includes(route.group));
 export function routeFor(path: string) {
   return routes.find(
     r =>

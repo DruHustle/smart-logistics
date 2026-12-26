@@ -10,7 +10,8 @@ import {
 } from "react";
 import { useAuth } from "./AuthContext";
 import { safeLocalStorage } from "@/lib/storage";
-import { API_ORIGIN } from "@/lib/api-origin";
+import { workspaceFetch } from "@/lib/api-origin";
+import { requestJSON } from "@/lib/requests";
 import {
   Mode,
   SourceStatus,
@@ -20,7 +21,6 @@ import {
   normalizeOrder,
   canOrder,
 } from "@/lib/workspace";
-import { demoShipments, demoOrders } from "@/lib/demo-data";
 export interface Source<T> {
   status: SourceStatus;
   items: T[];
@@ -44,7 +44,7 @@ export class ReadError extends Error {
 export const awaitingWorkspace = (source: { status: string; code?: string }) =>
   source.status === "forbidden" && source.code === WORKSPACE_REQUIRED;
 export async function readSource(path: string, signal: AbortSignal) {
-  const res = await fetch(`${API_ORIGIN}${path}`, {
+  const res = await workspaceFetch(path, {
     credentials: "include",
     signal,
     headers: { Accept: "application/json" },
@@ -69,7 +69,20 @@ export async function readSource(path: string, signal: AbortSignal) {
   }
   return res.json();
 }
-interface DataState {
+export interface NewShipment {
+  trackingNumber: string;
+  origin: string;
+  destination: string;
+  provider?: string;
+}
+export interface DataState {
+  /** Visitor without an account: sample data only, nothing sent or stored. */
+  openDemo: boolean;
+  /** Where sample reviews and alerts are kept between pages. */
+  store: Pick<Storage, "getItem" | "setItem">;
+  shipmentProviders: () => Promise<string[]>;
+  /** Records a shipment and returns its record id. */
+  createShipment: (shipment: NewShipment, key: string) => Promise<string>;
   scope: string;
   lastShipmentReadAt: string | null;
   mode: Mode;
@@ -79,7 +92,15 @@ interface DataState {
   orders: Source<OperationalOrder>;
   refresh: () => void;
 }
-const DataContext = createContext<DataState | null>(null);
+export const DataContext = createContext<DataState | null>(null);
+const liveShipments = {
+  shipmentProviders: async () =>
+    (await requestJSON("/api/operations/shipment-providers")).providers,
+  createShipment: async (shipment: NewShipment, key: string) =>
+    String(
+      (await requestJSON("/api/operations/shipments", "POST", shipment, key)).id
+    ),
+};
 const loading = <T,>(): Source<T> => ({
   status: "loading",
   items: [],
@@ -176,17 +197,33 @@ function ScopedDataProvider({ children }: { children: ReactNode }) {
     setShipments(loading());
     setOrders(loading());
     if (mode === "demo") {
-      setShipments({
-        status: "ready",
-        items: demoShipments,
-        total: demoShipments.length,
-      });
-      setOrders(
-        canOrder(user)
-          ? { status: "ready", items: demoOrders, total: demoOrders.length }
-          : { status: "forbidden", items: [], total: 0 }
-      );
       clearTimeout(timeout);
+      void import("@/lib/demo-data").then(
+        ({ demoShipments, demoOrders }) => {
+          if (controller.signal.aborted) return;
+          setShipments({
+            status: "ready",
+            items: demoShipments,
+            total: demoShipments.length,
+          });
+          setOrders(
+            canOrder(user)
+              ? { status: "ready", items: demoOrders, total: demoOrders.length }
+              : { status: "forbidden", items: [], total: 0 }
+          );
+        },
+        () => {
+          if (controller.signal.aborted) return;
+          const failed = {
+            status: "unavailable" as const,
+            items: [],
+            total: 0,
+            error: "The sample data could not be loaded. Refresh to try again.",
+          };
+          setShipments(failed);
+          setOrders(failed);
+        }
+      );
       return () => controller.abort();
     }
     const load = async <T,>(
@@ -296,6 +333,9 @@ function ScopedDataProvider({ children }: { children: ReactNode }) {
   return (
     <DataContext.Provider
       value={{
+        openDemo: false,
+        store: safeLocalStorage,
+        ...liveShipments,
         lastShipmentReadAt,
         scope: `${user!.id}:${user!.email}:${demoIdentity ? "demo-account" : "account"}`,
         mode,

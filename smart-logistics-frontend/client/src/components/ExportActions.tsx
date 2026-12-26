@@ -58,7 +58,7 @@ export function ExportActions<T extends object>({
         Mode: mode === "demo" ? "DEMONSTRATION" : "LIVE",
         Source:
           mode === "demo"
-            ? "Deterministic Onesa Logistics fixtures"
+            ? "Onesa Logistics sample data"
             : "Node operational database",
         Scope: scope,
         "As of":

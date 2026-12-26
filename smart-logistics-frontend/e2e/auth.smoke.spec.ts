@@ -109,7 +109,7 @@ test("hosted login fails closed without Portal fallback during an issuer outage"
   await expect(page).toHaveURL(hosted + "/#/login");
 
   await page.goto(hosted + "/#/login");
-  await page.getByRole("button", { name: "Sign up", exact: true }).click();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
   await expect(page).toHaveURL("https://account.onesa.eu/register?audience=user&product=logistics&platform=web");
   const user = "https://account.onesa.eu/register?audience=user&product=logistics&platform=web";
   const admin = "https://account.onesa.eu/register?audience=admin&product=logistics&platform=web";
@@ -131,7 +131,7 @@ test("hosted login fails closed without Portal fallback during an issuer outage"
   await expect(page).toHaveURL("https://account.onesa.eu/login");
 });
 
-test("a hosted visitor filters synthetic shipments and opens Onesa at the selected feature", async ({
+test("a hosted visitor sees what is inside and signs in at the section they came for", async ({
   page, baseURL,
 }) => {
   const hosted = "https://logistics.example.invalid";
@@ -158,12 +158,13 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
     route.fulfill({ body: "Onesa sign-in" })
   );
 
-  await page.goto(hosted);
-  // Sign-in is the first and only primary action; the preview follows it.
+  await page.goto(hosted + "/#/supply-chain/shipments?status=Delayed");
+  // The demo is the main action, sign-in is one click away; the tour follows.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every load finds its way.");
   await expect(page.getByRole("heading", { level: 2, name: "Made for freight teams" })).toBeVisible();
   const signIn = page.getByRole("button", { name: "Sign in", exact: true });
   await expect(signIn).toBeInViewport();
+  await expect(page.getByRole("link", { name: "Explore the demo", exact: true })).toBeInViewport();
   for (const name of ["Help", "Privacy", "Impressum", "Accessibility"])
     await expect(page.getByRole("navigation", { name: "Help and legal" }).getByRole("link", { name, exact: true })).toBeVisible();
   for (const [name, area] of [
@@ -175,22 +176,14 @@ test("a hosted visitor filters synthetic shipments and opens Onesa at the select
     ["Answers when you need them", "logistics assistant"],
   ]) {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Sign in to open ${area}` })).toBeVisible();
+    await expect(page.getByRole("link", { name: `Open in the demo (${area})`, exact: true })).toBeVisible();
   }
   await expect(page.getByText("Demo accounts", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
-  await page.getByText("Explore with sample data", { exact: true }).click();
-  const sampleTable = page.getByRole("table", { name: "Sample shipment tracking" });
-  await expect(sampleTable.getByRole("row", { name: /SHP-9921/ })).toBeVisible();
-  await expect(sampleTable.getByRole("row", { name: /SHP-7732/ })).toBeVisible();
-  await page.getByLabel("Shipment status").selectOption("Delayed");
-  await expect(sampleTable.getByRole("row", { name: /SHP-9921/ })).toBeVisible();
-  await expect(sampleTable.getByRole("row", { name: /SHP-7732/ })).toHaveCount(0);
-
   await expect.poll(() => [...apiRequests].sort()).toEqual([
     "/api/auth/onesa/config", "/api/auth/session-state",
   ]);
-  await page.getByRole("button", { name: "Sign in to open shipment tracking" }).click();
+  await signIn.click();
   await expect(page).toHaveURL("https://identity.example.test/authorize");
 });
 
@@ -252,7 +245,7 @@ for (const [audience, newTab] of [["user",false],["admin",false],["user",true]] 
     await page.goto(hosted+"/#/login?returnTo="+encodeURIComponent("#/supply-chain/shipments/123/tracking"));
     const entry = audience === "admin"
       ? page.getByRole("link", {name: "Request administrator access"})
-      : page.getByRole("button", {name: "Sign up", exact: true});
+      : page.getByRole("button", {name: "Create account", exact: true});
     await entry.click();
     await expect(page).toHaveURL(registration);
     const [returned] = await Promise.all([
@@ -287,7 +280,7 @@ test("direct signup waits for identity configuration and submits the tracked shi
 
   try {
     await page.goto(`${hosted.origin}/#/login?returnTo=${encodeURIComponent(destination)}`);
-    const signup = page.getByRole("button", { name: "Sign up", exact: true });
+    const signup = page.getByRole("button", { name: "Create account", exact: true });
     await expect(signup).toBeDisabled();
     pendingConfig.resolve();
     await signup.click();

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { useData } from "@/contexts/DataContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { safeLocalStorage } from "@/lib/storage";
-import { isException, formatTime, DEMO_AS_OF } from "@/lib/workspace";
+import { byUrgency, isException, formatTime, DEMO_AS_OF } from "@/lib/workspace";
 import { Panel, StatusBadge } from "./Workspace";
 import { Button } from "./ui/button";
 import { EvidenceTimeline } from "./Board";
@@ -13,14 +12,14 @@ interface DemoCase {
   history: { id: string; title: string; date: string; detail?: string }[];
 }
 export function DemoReview() {
-  const { shipments, scope } = useData(),
+  const { shipments, scope, store, openDemo } = useData(),
     { user } = useAuth(),
-    items = shipments.items.filter(isException);
+    items = shipments.items.filter(isException).sort(byUrgency(DEMO_AS_OF));
   const editable = !!user && ["admin", "engineer"].includes(user.role);
   const key = `imsop:demo-reviews:${scope}`;
   const [cases, setCases] = useState<Record<string, DemoCase>>(() => {
       try {
-        return JSON.parse(safeLocalStorage.getItem(key) || "{}");
+        return JSON.parse(store.getItem(key) || "{}");
       } catch {
         return {};
       }
@@ -55,9 +54,13 @@ export function DemoReview() {
       },
     };
     setCases(updated);
-    safeLocalStorage.setItem(key, JSON.stringify(updated));
+    store.setItem(key, JSON.stringify(updated));
     setNote("");
-    setNotice("Demo case saved on this device. No live shipment was changed.");
+    setNotice(
+      openDemo
+        ? "Saved in this tab until you reload. No live shipment was changed."
+        : "Demo case saved on this device. No live shipment was changed."
+    );
   };
   return (
     <div className="review-workbench demo-review">

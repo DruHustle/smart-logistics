@@ -5,7 +5,7 @@ import { Forecasts } from "@/components/Forecasts";
 import { OperationalReview } from "@/components/OperationalReview";
 import { DemoReview } from "@/components/DemoReview";
 export default function Intelligence() {
-  const { mode, shipments } = useData();
+  const { mode, shipments, openDemo } = useData();
   return (
     <>
       <PageHeader
@@ -31,7 +31,9 @@ export default function Intelligence() {
           Forecasts use explicitly supplied source observations and the
           configured provider evidence contract. Review actions document human
           follow-up and do not change delivery status, inventory or bookings.
-          Demo actions persist only on this device.
+          {openDemo
+            ? "Demo actions stay in this tab until you reload."
+            : "Demo actions persist only on this device."}
         </p>
       </details>
     </>

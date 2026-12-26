@@ -9,6 +9,7 @@ import {
   performance,
   isStale,
   DEMO_AS_OF,
+  formatTime,
 } from "@/lib/workspace";
 import { demoShipments, demoOrders } from "@/lib/demo-data";
 import { answerQuestion } from "@/lib/assistant";
@@ -71,7 +72,13 @@ describe("normalized operational contracts", () => {
     expect(s.status).toBe("Other (new_provider_value)");
   });
   it("preserves zero order amounts and rejects .NET purchase-order identities", () => {
-    expect(demoOrders[0].totalAmount).toBe("0.00");
+    const order = normalizeOrder({
+      id: 1,
+      orderNumber: "O",
+      totalAmount: "0.00",
+    });
+    expect(order.totalAmount).toBe("0.00");
+    expect(order.currency).toBeNull();
     expect(() =>
       normalizeOrder({
         id: "5096db96-c450-4cb5-aefe-000000000001",
@@ -82,15 +89,15 @@ describe("normalized operational contracts", () => {
   it("filters all supported dimensions and returns a stable sorted scope", () => {
     expect(
       filterShipments(demoShipments, { ...emptyFilters, status: "attention" })
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(
       filterShipments(demoShipments, {
         ...emptyFilters,
         q: "SHP-8829",
-        carrier: "Maersk",
+        carrier: "Brinmarra Ocean Line",
         mode: "Sea",
-        from: "2026-10-10",
-        to: "2026-10-10",
+        from: demoShipments[0].createdAt!.slice(0, 10),
+        to: demoShipments[0].createdAt!.slice(0, 10),
       }).map(s => s.id)
     ).toEqual(["1"]);
     expect(
@@ -132,7 +139,7 @@ describe("grounded assistant and health evidence", () => {
     const known = answerQuestion("Look up SHP-8829", s, o, "demo");
     expect(known.text).toContain("Demonstration response");
     expect(known.text).toContain("In transit");
-    expect(known.text).toContain("2026");
+    expect(known.text).toContain(formatTime(demoShipments[0].observedAt));
     expect(known.links[0].href).toBe("/supply-chain/shipments/1");
     const unknown = answerQuestion("SHP-UNKNOWN", s, o, "live");
     expect(unknown.text).toContain("was not found");
@@ -141,7 +148,7 @@ describe("grounded assistant and health evidence", () => {
   it("does not leak unauthorized orders or fabricate records on failures", () => {
     const forbidden = { status: "forbidden" as const, items: [], total: 0 };
     expect(
-      answerQuestion("ORD-2026-1041", ready(demoShipments), forbidden, "live")
+      answerQuestion("ORD-1041", ready(demoShipments), forbidden, "live")
         .text
     ).toContain("unavailable for your role");
     expect(

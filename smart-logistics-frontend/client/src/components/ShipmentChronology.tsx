@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   TrackingEvent,
   eventLabel,
   formatTime,
   sourceLabel,
 } from "@/lib/workspace";
+import { useData } from "@/contexts/DataContext";
 import { Button } from "./ui/button";
 const Map = lazy(() => import("./Map").then(m => ({ default: m.MapView })));
 export default function ShipmentChronology({
@@ -14,20 +15,23 @@ export default function ShipmentChronology({
   events: TrackingEvent[];
   href: string;
 }) {
+  const { openDemo } = useData();
+  // A visitor has just looked this shipment up, so begin with its latest news.
+  const first = openDemo ? events.length - 1 : 0;
   const ordered = [...events].sort(
       (a, b) =>
         a.occurredAt.localeCompare(b.occurredAt) ||
         String(a.id).localeCompare(String(b.id))
     ),
-    [index, setIndex] = useState(0),
+    [index, setIndex] = useState(first),
     [playing, setPlaying] = useState(false),
-    [spatial, setSpatial] = useState(false);
+    [spatial, setSpatial] = useState(openDemo);
   const active = ordered[Math.min(index, ordered.length - 1)],
     hasReplay = ordered.filter(e => e.position).length >= 2;
   useEffect(() => {
-    setIndex(0);
+    setIndex(first);
     setPlaying(false);
-  }, [events]);
+  }, [events, first]);
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(
@@ -49,6 +53,13 @@ export default function ShipmentChronology({
     media.addEventListener("change", stop);
     return () => media.removeEventListener("change", stop);
   }, []);
+  // On a phone the steps scroll sideways; keep the chosen one in view.
+  const rail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const step = rail.current?.children[index] as HTMLElement | undefined;
+    if (rail.current && step)
+      rail.current.scrollLeft = step.offsetLeft - rail.current.offsetLeft;
+  }, [index, events]);
   if (!active) return null;
   return (
     <div className="shipment-chronology">
@@ -58,6 +69,7 @@ export default function ShipmentChronology({
         that event supplies coordinates; no interpolated routes.
       </p>
       <div
+        ref={rail}
         className="chronology-rail"
         role="group"
         aria-label="Select recorded event"

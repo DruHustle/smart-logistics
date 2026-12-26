@@ -10,6 +10,12 @@ import { DataProvider } from "./contexts/DataContext";
 import Layout from "./components/Layout";
 import { routes, permitted } from "./lib/routes";
 import { useWorkspaceLocation, useHashQuery } from "./lib/hash-location";
+import {
+  forgetPlace,
+  isOpenDemo,
+  takeSignInRequest,
+} from "./lib/open-demo";
+const OpenDemo = lazy(() => import("./contexts/OpenDemo"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Operations = lazy(() => import("./pages/Operations"));
 const Orders = lazy(() => import("./pages/Orders"));
@@ -54,8 +60,14 @@ function ManagedRecoveryRedirect() {
 }
 
 function WorkspaceRouter() {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { isLoading, isAuthenticated } = useAuth();
   const [location] = useWorkspaceLocation();
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    // Signed in: the demo's "Sign in" and the place it kept have done their job.
+    takeSignInRequest();
+    forgetPlace();
+  }, [isAuthenticated]);
   const path = location.split("?")[0];
   // Hosted registration must present both user and administrator enrollment.
   // Legacy Portal redirects here prevented the new Account screens rendering.
@@ -94,60 +106,82 @@ function WorkspaceRouter() {
     );
   return (
     <DataProvider>
-      <Layout>
-        <Suspense fallback={loading}>
-          <Switch>
-            {routes.flatMap(r =>
-              r.aliases.map(alias => (
-                <Route key={alias} path={alias}>
-                  <LegacyRedirect href={r.href} />
-                </Route>
-              ))
-            )}
-            {routes.map(r => {
-              const Page = components[r.id];
-              return (
-                <Route key={r.id} path={r.href}>
-                  {permitted(r, user) ? <Page /> : <Forbidden />}
-                </Route>
-              );
-            })}
-            <Route path="/supply-chain/shipments/:id/tracking">
-              {p => <Detail kind="shipments" id={p.id} tracking />}
-            </Route>
-            <Route path="/supply-chain/shipments/:id">
-              {p => <Detail kind="shipments" id={p.id} />}
-            </Route>
-            <Route path="/supply-chain/orders/:id">
-              {p =>
-                permitted(routes.find(r => r.id === "orders")!, user) ? (
-                  <Detail kind="orders" id={p.id} />
-                ) : (
-                  <Forbidden />
-                )
-              }
-            </Route>
-            <Route component={NotFound} />
-          </Switch>
-        </Suspense>
-      </Layout>
+      <WorkspacePages />
     </DataProvider>
+  );
+}
+
+/** The product itself; signed-in people and demo visitors get the same pages. */
+function WorkspacePages() {
+  const { user } = useAuth();
+  return (
+    <Layout>
+      <Suspense fallback={loading}>
+        <Switch>
+          {routes.flatMap(r =>
+            r.aliases.map(alias => (
+              <Route key={alias} path={alias}>
+                <LegacyRedirect href={r.href} />
+              </Route>
+            ))
+          )}
+          {routes.map(r => {
+            const Page = components[r.id];
+            return (
+              <Route key={r.id} path={r.href}>
+                {permitted(r, user) ? <Page /> : <Forbidden />}
+              </Route>
+            );
+          })}
+          <Route path="/supply-chain/shipments/:id/tracking">
+            {p => <Detail kind="shipments" id={p.id} tracking />}
+          </Route>
+          <Route path="/supply-chain/shipments/:id">
+            {p => <Detail kind="shipments" id={p.id} />}
+          </Route>
+          <Route path="/supply-chain/orders/:id">
+            {p =>
+              permitted(routes.find(r => r.id === "orders")!, user) ? (
+                <Detail kind="orders" id={p.id} />
+              ) : (
+                <Forbidden />
+              )
+            }
+          </Route>
+          <Route component={NotFound} />
+        </Switch>
+      </Suspense>
+    </Layout>
+  );
+}
+function Product() {
+  const [location] = useWorkspaceLocation();
+  if (isOpenDemo(location))
+    return (
+      <Suspense fallback={loading}>
+        <OpenDemo>
+          <WorkspacePages />
+        </OpenDemo>
+      </Suspense>
+    );
+  return (
+    <AuthProvider>
+      <PreferencesProvider>
+        <WorkspaceRouter />
+      </PreferencesProvider>
+    </AuthProvider>
   );
 }
 export default function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        <AuthProvider>
-          <PreferencesProvider>
-            <TooltipProvider>
-              <Toaster />
-              <WouterRouter hook={useWorkspaceLocation}>
-                <WorkspaceRouter />
-              </WouterRouter>
-            </TooltipProvider>
-          </PreferencesProvider>
-        </AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <WouterRouter hook={useWorkspaceLocation}>
+            <Product />
+          </WouterRouter>
+        </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
