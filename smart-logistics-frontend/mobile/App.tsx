@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  KeyboardAvoidingView,
   Linking,
+  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -337,157 +339,165 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar barStyle={darkAppearance ? "light-content" : "dark-content"} />
       <SafeAreaView style={[shell.safe, { backgroundColor: c.ground }]}>
-        <ScrollView
-          ref={page}
-          automaticallyAdjustKeyboardInsets
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={shell.screen}
+        {/* Android draws the keyboard over the page, so the page ends above it and
+            scrolls the active field into view. The iPhone insets the page itself. */}
+        <KeyboardAvoidingView
+          behavior="padding"
+          enabled={Platform.OS === "android"}
+          style={shell.safe}
         >
-          <View style={shell.bar}>
-            <BrandLockup
-              text={c.text}
-              mark={darkAppearance ? lockupTint : c.accent}
-            />
-            {token ? (
-              <Action
-                kind="quiet"
-                title="Sign out"
-                disabled={busy}
-                onPress={() => void logout()}
+          <ScrollView
+            ref={page}
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={shell.screen}
+          >
+            <View style={shell.bar}>
+              <BrandLockup
+                text={c.text}
+                mark={darkAppearance ? lockupTint : c.accent}
               />
-            ) : (
-              <Action
-                kind="quiet"
-                title="Close"
-                onPress={() => setTour(false)}
-              />
-            )}
-          </View>
-          {!token ? (
-            <>
-              <Heading level={1}>Made for freight teams</Heading>
-              <Body muted>
-                Three examples with sample data. Sign in to work with your own
-                records.
-              </Body>
-              {!!info && <Notice>{info}</Notice>}
-              <SampleTour />
-              <Action
-                kind="primary"
-                title="Sign in"
-                disabled={busy}
-                onPress={() => void login()}
-              />
-            </>
-          ) : destination ? (
-            <>
-              <Action
-                title={"Back to " + queue.toLowerCase()}
-                onPress={backToQueue}
-              />
-              <Heading level={1}>{record?.item.title ?? queue}</Heading>
-              {!!info && <Notice>{info}</Notice>}
-              {busy && <Loading label="Loading" />}
-              {record && (
-                <View style={styles.section}>
-                  <Card>
-                    <Body>{record.item.summary}</Body>
-                    <Status>{sentence(record.item.state)}</Status>
-                  </Card>
-                  {!done(record.item) && (
+              {token ? (
+                <Action
+                  kind="quiet"
+                  title="Sign out"
+                  disabled={busy}
+                  onPress={() => void logout()}
+                />
+              ) : (
+                <Action
+                  kind="quiet"
+                  title="Close"
+                  onPress={() => setTour(false)}
+                />
+              )}
+            </View>
+            {!token ? (
+              <>
+                <Heading level={1}>Made for freight teams</Heading>
+                <Body muted>
+                  Three examples with sample data. Sign in to work with your own
+                  records.
+                </Body>
+                {!!info && <Notice>{info}</Notice>}
+                <SampleTour />
+                <Action
+                  kind="primary"
+                  title="Sign in"
+                  disabled={busy}
+                  onPress={() => void login()}
+                />
+              </>
+            ) : destination ? (
+              <>
+                <Action
+                  title={"Back to " + queue.toLowerCase()}
+                  onPress={backToQueue}
+                />
+                <Heading level={1}>{record?.item.title ?? queue}</Heading>
+                {!!info && <Notice>{info}</Notice>}
+                {busy && <Loading label="Loading" />}
+                {record && (
+                  <View style={styles.section}>
                     <Card>
-                      <Field
-                        label="Observed outcome"
-                        value={outcome}
-                        onChangeText={setOutcome}
-                        multiline
-                        maxLength={1000}
-                      />
-                      <Action
-                        kind="primary"
-                        title={actionLabel}
-                        disabled={busy || !outcome.trim()}
-                        onPress={() =>
-                          Alert.alert(actionLabel, record.item.title, [
-                            { text: "Cancel", style: "cancel" },
-                            { text: "Confirm", onPress: () => void save() },
-                          ])
-                        }
-                      />
+                      <Body>{record.item.summary}</Body>
+                      <Status>{sentence(record.item.state)}</Status>
                     </Card>
-                  )}
-                  <Card>
-                    <Heading level={2}>History</Heading>
-                    {record.history.length ? (
-                      <Entries items={record.history} />
-                    ) : (
-                      <Body muted>Nothing recorded yet.</Body>
+                    {!done(record.item) && (
+                      <Card>
+                        <Field
+                          label="Observed outcome"
+                          value={outcome}
+                          onChangeText={setOutcome}
+                          multiline
+                          maxLength={1000}
+                        />
+                        <Action
+                          kind="primary"
+                          title={actionLabel}
+                          disabled={busy || !outcome.trim()}
+                          onPress={() =>
+                            Alert.alert(actionLabel, record.item.title, [
+                              { text: "Cancel", style: "cancel" },
+                              { text: "Confirm", onPress: () => void save() },
+                            ])
+                          }
+                        />
+                      </Card>
                     )}
-                  </Card>
-                </View>
-              )}
-              <Action
-                kind="quiet"
-                title="Refresh"
-                disabled={busy}
-                onPress={() => setRefresh(n => n + 1)}
-              />
-            </>
-          ) : (
-            <>
-              <Areas areas={areas} current={area} onChange={openArea} />
-              <Heading level={1}>{current.heading}</Heading>
-              {!!info && <Notice>{info}</Notice>}
-              <Receiving
-                open={area === "receiving"}
-                session={token}
-                onStart={clearInfo}
-                onError={fail}
-              />
-              <OperatorRecords
-                open={area === "shipments"}
-                session={token}
-                onStart={clearInfo}
-                onError={fail}
-              />
-              {area === "queue" && (
-                <View style={styles.section}>
-                  {busy && <Loading label="Loading" />}
-                  <View style={styles.group}>
-                    {rows.map(row => (
-                      <Row
-                        key={keyOf(row)}
-                        title={row.title}
-                        note={row.summary}
-                        status={sentence(row.state)}
-                        onPress={() => {
-                          setRecord(null);
-                          setDestination(keyOf(row));
-                          setOutcome("");
-                        }}
-                      />
-                    ))}
+                    <Card>
+                      <Heading level={2}>History</Heading>
+                      {record.history.length ? (
+                        <Entries items={record.history} />
+                      ) : (
+                        <Body muted>Nothing recorded yet.</Body>
+                      )}
+                    </Card>
                   </View>
-                  {!busy && !info && !rows.length && (
-                    <Body muted>No shipment exceptions to review.</Body>
-                  )}
-                  {rows.length === pageSize && (
-                    <Body muted>
-                      Showing up to {pageSize} exceptions. The web workspace
-                      lists them all.
-                    </Body>
-                  )}
-                  <Action
-                    kind="quiet"
-                    title="Refresh"
-                    disabled={busy}
-                    onPress={() => setRefresh(n => n + 1)}
-                  />
-                </View>
-              )}
-            </>
-          )}
-        </ScrollView>
+                )}
+                <Action
+                  kind="quiet"
+                  title="Refresh"
+                  disabled={busy}
+                  onPress={() => setRefresh(n => n + 1)}
+                />
+              </>
+            ) : (
+              <>
+                <Areas areas={areas} current={area} onChange={openArea} />
+                <Heading level={1}>{current.heading}</Heading>
+                {!!info && <Notice>{info}</Notice>}
+                <Receiving
+                  open={area === "receiving"}
+                  session={token}
+                  onStart={clearInfo}
+                  onError={fail}
+                />
+                <OperatorRecords
+                  open={area === "shipments"}
+                  session={token}
+                  onStart={clearInfo}
+                  onError={fail}
+                />
+                {area === "queue" && (
+                  <View style={styles.section}>
+                    {busy && <Loading label="Loading" />}
+                    <View style={styles.group}>
+                      {rows.map(row => (
+                        <Row
+                          key={keyOf(row)}
+                          title={row.title}
+                          note={row.summary}
+                          status={sentence(row.state)}
+                          onPress={() => {
+                            setRecord(null);
+                            setDestination(keyOf(row));
+                            setOutcome("");
+                          }}
+                        />
+                      ))}
+                    </View>
+                    {!busy && !info && !rows.length && (
+                      <Body muted>No shipment exceptions to review.</Body>
+                    )}
+                    {rows.length === pageSize && (
+                      <Body muted>
+                        Showing up to {pageSize} exceptions. The web workspace
+                        lists them all.
+                      </Body>
+                    )}
+                    <Action
+                      kind="quiet"
+                      title="Refresh"
+                      disabled={busy}
+                      onPress={() => setRefresh(n => n + 1)}
+                    />
+                  </View>
+                )}
+              </>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </SafeAreaProvider>
   );
