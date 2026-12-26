@@ -225,11 +225,40 @@ export const canCreateShipment = (user: User | null) =>
   !!user && ["admin", "engineer"].includes(user.role);
 export const canExport = (user: User | null) =>
   !!user && ["admin", "analyst"].includes(user.role);
-export const DEMO_AS_OF = "2026-10-26T09:00:00.000Z";
+/** Sample data is written relative to the hour the page was opened, so it never looks old. */
+export const DEMO_AS_OF = new Date(
+  Math.floor(Date.now() / 3600_000) * 3600_000
+).toISOString();
 export const isException = (s: Shipment) =>
   ["Delayed", "Exception"].includes(s.status);
+const isFinished = (s: Shipment) =>
+  ["Delivered", "Cancelled"].includes(s.status);
+// Carriers often report a delay without a new estimate, so an arrival time that
+// has passed counts up to now. Older records may lack the original promise.
+const delay = (s: Shipment, now: string | number) => {
+  const due = s.promisedArrival ?? s.estimatedArrival;
+  if (isFinished(s) || !due) return 0;
+  const expected = s.estimatedArrival ? Date.parse(s.estimatedArrival) : 0;
+  return Math.max(0, Math.max(expected, +new Date(now)) - Date.parse(due));
+};
+/** How far behind its original promise an open shipment is, at least by now. */
+export function lateBy(s: Shipment, now: string | number): string | null {
+  const hours = Math.round(delay(s, now) / 3600_000);
+  if (hours < 1) return null;
+  const [count, unit] =
+    hours < 24 ? [hours, "hour"] : [Math.round(hours / 24), "day"];
+  return `${count} ${unit}${count === 1 ? "" : "s"} late`;
+}
+/** Exceptions first, then the longest delay. */
+export const byUrgency =
+  (now: string | number) => (a: Shipment, b: Shipment) =>
+    Number(b.status === "Exception") - Number(a.status === "Exception") ||
+    delay(b, now) - delay(a, now);
+/** A finished shipment gets no further updates, so its last one is never stale. */
 export const isStale = (s: Shipment, now: string | number = Date.now()) =>
-  !!s.observedAt && +new Date(now) - Date.parse(s.observedAt) > 24 * 3600_000;
+  !isFinished(s) &&
+  !!s.observedAt &&
+  +new Date(now) - Date.parse(s.observedAt) > 24 * 3600_000;
 export const formatTime = (v: string | null) =>
   v
     ? new Date(v).toLocaleString(undefined, {

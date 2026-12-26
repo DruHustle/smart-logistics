@@ -31,7 +31,7 @@ const ShipmentMap = lazy(() =>
   import("@/components/Map").then(m => ({ default: m.MapView }))
 );
 export default function Operations() {
-  const { shipments, mode } = useData();
+  const { shipments, mode, openDemo } = useData();
   const { user } = useAuth();
   const [path, navigate] = useLocation();
   const params = useHashQuery();
@@ -75,7 +75,7 @@ export default function Operations() {
         description="Track progress and resolve exceptions"
         actions={
           <div className="flex flex-wrap gap-2">
-            {mode === "live" &&
+            {(mode === "live" || openDemo) &&
               canCreateShipment(user) &&
               !awaitingWorkspace(shipments) && (
               <CreateShipment

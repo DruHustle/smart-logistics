@@ -225,9 +225,12 @@ export function SourceNote({
   count?: number;
   total?: number;
 }) {
-  const { mode, demoIdentity, lastShipmentReadAt, refresh } = useData();
+  const { mode, demoIdentity, lastShipmentReadAt, refresh, openDemo } =
+    useData();
   const { logout } = useAuth();
   const [, navigate] = useLocation();
+  // The demo bar already names the source, and there is nothing to refresh.
+  if (openDemo) return null;
   return (
     <div
       data-mode={mode}

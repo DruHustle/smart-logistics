@@ -1,4 +1,5 @@
-import { API_ORIGIN } from "./api-origin";
+import { workspaceFetch } from "./api-origin";
+import { isOpenDemo } from "./open-demo";
 import { safeLocalStorage, safeSessionStorage } from "./storage";
 import { User, AuthResponse, IAuthService } from "./auth-types";
 import { hostedWorkspace, workspaceDestination } from "./portal-account";
@@ -6,7 +7,6 @@ import { hostedWorkspace, workspaceDestination } from "./portal-account";
 const TOKEN_KEY = "imsop_token",
   USER_KEY = "imsop_user";
 export { resolveApiOrigin as resolveAuthOrigin } from "./api-origin";
-const API_BASE = API_ORIGIN;
 // The wrapper already provides a memory fallback when browser storage is blocked.
 const getStorage = () => safeLocalStorage;
 
@@ -32,7 +32,7 @@ export class ApiAuthService implements IAuthService {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
-      const res = await fetch(`${API_BASE}${path}`, {
+      const res = await workspaceFetch(path, {
         ...opts,
         signal: controller.signal,
         credentials: "include",
@@ -98,6 +98,8 @@ export class ApiAuthService implements IAuthService {
         returnTo,
       }),
     });
+    // Someone who opened the demo meanwhile stays there.
+    if (isOpenDemo()) return;
     const issuer = new URL(url);
     if (issuer.protocol !== "https:")
       throw Error("Invalid Onesa sign-in destination.");

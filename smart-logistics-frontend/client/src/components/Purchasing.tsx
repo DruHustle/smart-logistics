@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { AccountNeeded } from "./DemoAccess";
 import { Panel, StatusBadge } from "./Workspace";
 import { Button } from "./ui/button";
 import { useData } from "@/contexts/DataContext";
@@ -39,7 +40,7 @@ const purchasingError = (e: unknown) =>
       ? e.message
       : "Purchasing is unavailable. Refresh purchasing to retry.";
 export function Purchasing() {
-  const { mode } = useData();
+  const { mode, openDemo } = useData();
   const { user } = useAuth();
   const editable = ["admin", "engineer"].includes(user?.role ?? "");
   const [data, setData] = useState<{
@@ -120,10 +121,17 @@ export function Purchasing() {
         title="Purchase orders"
         description="Raise supplier orders and record goods received into stock"
       >
-        <p className="muted text-sm">
-          Purchase orders and stock receipts use your live workspace. Sample
-          data never submits orders or changes stock.
-        </p>
+        {openDemo ? (
+          <AccountNeeded>
+            Purchase orders go to your own suppliers and stock, so they need an
+            account.
+          </AccountNeeded>
+        ) : (
+          <p className="muted text-sm">
+            Purchase orders and stock receipts use your live workspace. Sample
+            data never submits orders or changes stock.
+          </p>
+        )}
       </Panel>
     );
   const open = async (order: Purchase) => {

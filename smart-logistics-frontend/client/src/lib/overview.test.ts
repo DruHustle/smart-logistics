@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { demoShipments, demoOrders } from "./demo-data";
+import { sampleWorkspace } from "./demo-data";
+import { DEMO_AS_OF } from "./workspace";
 import {
   overviewScope,
   overviewItems,
@@ -9,16 +10,21 @@ import {
   utcDay,
 } from "./overview";
 import { globePoint, rotatePoint, projectPoint } from "./globe";
+const { shipments: demoShipments, orders: demoOrders } =
+  sampleWorkspace(DEMO_AS_OF);
+const daysAgo = (days: number) =>
+  utcDay(Date.parse(utcDay(DEMO_AS_OF)) - days * 86400000);
 describe("graphical overview evidence", () => {
   it("uses UTC dates and a deterministic demo scope, never a pictured chart shape", () => {
     const scope = overviewScope(new URLSearchParams("period=30"), "demo", 0),
       items = overviewItems(demoShipments, new URLSearchParams(), scope),
-      activity = shipmentActivity(items, scope.from, scope.to, "2026-10-26");
-    expect(scope.from).toBe("2026-09-27");
-    expect(items).toHaveLength(12);
-    expect(activity.points.reduce((n, p) => n + p.created, 0)).toBe(12);
-    expect(Math.max(...activity.points.map(p => p.created))).toBe(1);
-    expect(activity.points.reduce((n, p) => n + p.delivered, 0)).toBe(3);
+      activity = shipmentActivity(items, scope.from, scope.to);
+    expect(scope.from).toBe(daysAgo(29));
+    expect(scope.to).toBe(daysAgo(0));
+    expect(items).toHaveLength(20);
+    expect(activity.points.reduce((n, p) => n + p.created, 0)).toBe(20);
+    expect(Math.max(...activity.points.map(p => p.created))).toBe(2);
+    expect(activity.points.reduce((n, p) => n + p.delivered, 0)).toBe(8);
     expect(statusGroups(items).reduce((n, g) => n + g.count, 0)).toBe(
       items.length
     );
@@ -28,11 +34,11 @@ describe("graphical overview evidence", () => {
     const query = new URLSearchParams("period=7"),
       scope = overviewScope(query, "demo"),
       items = overviewItems(demoShipments, query, scope);
-    expect(items).toHaveLength(2);
-    expect(items.filter(s => s.latitude !== null)).toHaveLength(1);
+    expect(items).toHaveLength(9);
+    expect(items.filter(s => s.latitude !== null)).toHaveLength(4);
     expect(
       ordersInScope(demoOrders, scope).filter(o => o.status === "Pending")
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(
       overviewScope(
         new URLSearchParams("from=2026-02-30&to=2026-02-31"),

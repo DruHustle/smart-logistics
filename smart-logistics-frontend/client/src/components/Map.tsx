@@ -8,7 +8,8 @@ import { Button } from "./ui/button";
 const Globe = lazy(() => import("./Globe"));
 
 import { cn } from "@/lib/utils";
-import { Link } from "wouter";
+import { Link, useLocation, useRouter } from "wouter";
+import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/contexts/ThemeContext";
 
 declare global {
@@ -117,6 +118,9 @@ export function MapView({
   const [view, setView] = useState<"map" | "globe">("map"),
     [globeFailed, setGlobeFailed] = useState(false);
   const { theme } = useTheme();
+  const { openDemo } = useData();
+  const [, navigate] = useLocation();
+  const router = useRouter();
   const valid = assets.filter(
     a =>
       Number.isFinite(a.position.lat) &&
@@ -128,7 +132,7 @@ export function MapView({
     if (onSelect) onSelect(id);
     else {
       const a = valid.find(a => a.id === id);
-      window.location.hash = a?.href ?? `/supply-chain/shipments/${id}`;
+      navigate(a?.href ?? `/supply-chain/shipments/${id}`);
     }
   };
   useEffect(() => {
@@ -138,7 +142,8 @@ export function MapView({
       if (active) setStatus("fallback");
     };
     window.gm_authFailure = fail;
-    void loadMapScript()
+    // The open demo asks no outside service for anything, map tiles included.
+    void (openDemo ? Promise.reject() : loadMapScript())
       .then(() => {
         if (!active || !container.current || !window.google?.maps) return;
         map.current = new window.google.maps.Map(container.current, {
@@ -229,7 +234,10 @@ export function MapView({
             3D globe
           </Button>
         </div>
-        <span className="muted text-xs">{valid.length} recorded positions</span>
+        <span className="muted text-xs">
+          {valid.length} recorded{" "}
+          {valid.length === 1 ? "position" : "positions"}
+        </span>
       </div>
       <div
         ref={container}
@@ -279,8 +287,7 @@ export function MapView({
                 <path
                   key={i}
                   d={d}
-                  fill="var(--muted)"
-                  stroke="var(--border)"
+                  className="land"
                   strokeWidth=".5"
                 />
               ))}
@@ -289,7 +296,7 @@ export function MapView({
                   href={
                     onSelect
                       ? undefined
-                      : `#${a.href ?? `/supply-chain/shipments/${a.id}`}`
+                      : `#${router.base}${a.href ?? `/supply-chain/shipments/${a.id}`}`
                   }
                   key={a.id}
                   role="button"
@@ -309,9 +316,10 @@ export function MapView({
                   }}
                 >
                   <circle
+                    className={selectedId === a.id ? "is-selected" : undefined}
                     cx={(a.position.lng + 180) * 2}
                     cy={(90 - a.position.lat) * 2}
-                    r={selectedId === a.id ? 8 : 5}
+                    r={selectedId === a.id ? 10 : 7}
                     style={{
                       fill: statusColor(a.status ?? "In transit"),
                       stroke:

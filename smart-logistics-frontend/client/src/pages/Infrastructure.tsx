@@ -4,7 +4,7 @@ import { Notice, EvidenceTimeline } from "@/components/Board";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useData } from "@/contexts/DataContext";
-import { API_ORIGIN } from "@/lib/api-origin";
+import { API_ORIGIN, workspaceFetch } from "@/lib/api-origin";
 import {
   Metric,
   PageHeader,
@@ -82,7 +82,7 @@ function HealthWorkspace() {
     setLoading(true);
     const read = async (endpoint: string, name: string): Promise<Probe> => {
       try {
-        const r = await fetch(`${API_ORIGIN}${endpoint}`, {
+        const r = await workspaceFetch(endpoint, {
           signal: c.signal,
           credentials: "include",
         });

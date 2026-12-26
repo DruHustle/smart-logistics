@@ -1,4 +1,4 @@
-import { API_ORIGIN } from "./api-origin";
+import { workspaceFetch } from "./api-origin";
 export async function requestJSON(
   path: string,
   method = "GET",
@@ -12,7 +12,7 @@ export async function requestJSON(
   else signal?.addEventListener("abort", cancel, { once: true });
   const timer = setTimeout(cancel, 15000);
   try {
-    const response = await fetch(API_ORIGIN + path, {
+    const response = await workspaceFetch(path, {
       method,
       credentials: "include",
       signal: controller.signal,

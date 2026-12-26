@@ -169,7 +169,7 @@ test("demo Live selection requests real authentication, preserves the route and 
   await isolate(page);
   await loginDemo(page);
   await expect(page.locator('.source-note[data-mode="demo"]')).toContainText(
-    "12 of 12 records"
+    "20 of 20 records"
   );
   let reads = 0,
     logins = 0;
@@ -294,7 +294,7 @@ test("a real account switches from Demo to Live without demo dates or counts whi
   await expect(page.locator('.source-note[data-mode="live"]')).toBeVisible();
   await page.getByLabel("Data mode", { exact: true }).selectOption("demo");
   await expect(page.locator(".demo-note")).toContainText(
-    "12 of 12 records"
+    "20 of 20 records"
   );
   let release: () => void = () => {};
   const gate = new Promise<void>(resolve => (release = resolve));
