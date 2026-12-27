@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { deleteAccount } from "../src/config";
 import { dark, light, lockupTint, openingTheme } from "../src/palette";
 
 const channel = (value: number) =>
@@ -100,4 +101,19 @@ test("the keyboard leaves every field in view", () => {
     /<TextInput[^>]*scrollEnabled=\{!multiline\}/
   );
   assert.doesNotMatch(readFileSync("src/Opening.tsx", "utf8"), /<Field/);
+});
+
+test("people can delete their account signed in or not", () => {
+  const url = new URL(deleteAccount);
+  assert.equal(
+    url.origin + url.pathname,
+    "https://account.onesa.eu/delete-account"
+  );
+  const app = readFileSync("App.tsx", "utf8");
+  const [opening, workspace, ...rest] = app.split(
+    "  const current = areas.find"
+  );
+  assert.equal(rest.length, 0);
+  for (const screen of [opening, workspace])
+    assert.match(screen!, /Linking\.openURL\(deleteAccount\)/);
 });
