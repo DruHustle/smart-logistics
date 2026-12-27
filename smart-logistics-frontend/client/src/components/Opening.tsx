@@ -3,12 +3,12 @@ import { EntryFooter } from "./EntryFooter";
 import { OnesaLockup } from "./OnesaLockup";
 
 /**
- * The first view of Onesa Logistics. The artwork is an original Onesa render
- * (not a photograph) and always sits on a dark ink, so the copy keeps its
- * contrast in both colour schemes.
+ * The first view of Onesa Logistics. The picture was generated for
+ * Onesa (it looks like a photograph but shows no real port) and always sits on
+ * a dark ink, so the copy keeps its contrast in both colour schemes.
  */
 export const openingAlt =
-  "Illustration of a white truck with its headlights on, leaving a container port at dusk between stacked containers and lit cranes.";
+  "Illustration of a white truck carrying a container through a port at dawn, with stacked containers and a crane behind it.";
 
 const art = `${import.meta.env.BASE_URL}opening/`;
 
@@ -23,10 +23,10 @@ export function OpeningArt({
     return (
       <picture className={className}>
         <img
-          src={`${art}logistics-portrait.webp`}
+          src={`${art}logistics-portrait-1024.webp`}
           alt={openingAlt}
-          width={1080}
-          height={1350}
+          width={1024}
+          height={1280}
           fetchPriority="high"
           decoding="async"
         />
@@ -36,17 +36,17 @@ export function OpeningArt({
     <picture className={className}>
       <source
         media="(max-width: 47.99rem)"
-        srcSet={`${art}logistics-portrait.webp`}
-        width={1080}
-        height={1350}
+        srcSet={`${art}logistics-portrait-1024.webp`}
+        width={1024}
+        height={1280}
       />
       <img
-        src={`${art}logistics-1440.webp`}
-        srcSet={`${art}logistics-1440.webp 1440w, ${art}logistics-2200.webp 2200w`}
+        src={`${art}logistics-1536.webp`}
+        srcSet={`${art}logistics-1024.webp 1024w, ${art}logistics-1536.webp 1536w`}
         sizes="100vw"
         alt={openingAlt}
-        width={2200}
-        height={1376}
+        width={1536}
+        height={1024}
         fetchPriority="high"
         decoding="async"
       />
