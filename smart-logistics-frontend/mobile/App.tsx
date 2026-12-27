@@ -19,7 +19,7 @@ import {
   registeredDestination,
   registrationReturn,
 } from "./src/signin";
-import { privacy, queue, redirect } from "./src/config";
+import { deleteAccount, privacy, queue, redirect } from "./src/config";
 import {
   actionLabel,
   complete,
@@ -307,6 +307,14 @@ export default function App() {
               >
                 Privacy
               </OpeningLink>
+              <OpeningLink
+                theme={openingTheme}
+                onPress={() =>
+                  void Linking.openURL(deleteAccount).catch(safeError)
+                }
+              >
+                Delete account
+              </OpeningLink>
             </>
           }
         >
@@ -494,6 +502,13 @@ export default function App() {
                     />
                   </View>
                 )}
+                <Action
+                  kind="quiet"
+                  title="Delete account"
+                  onPress={() =>
+                    void Linking.openURL(deleteAccount).catch(safeError)
+                  }
+                />
               </>
             )}
           </ScrollView>
