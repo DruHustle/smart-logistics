@@ -77,6 +77,22 @@ test("managed web and native first use, tier changes, scoped shipments and offli
   const deniedPath="/api/auth/onesa/callback?error=access_denied&state="+attempt.state;
   retry(await get(deniedPath,attempt.cookies),"cancelled");
   retry(await get(deniedPath,attempt.cookies),"restart","");
+  // A refusal is no cancel. Only Identity's exact sentences count, and no provider text reaches the address.
+  for (const [description,reason] of [
+    ["Onesa email verification is required.","verify"],
+    ["Onesa access is unavailable for this application.","denied"],
+    ["onesa email verification is required.","cancelled"],
+    ["Onesa access is unavailable for this application. Extra","cancelled"],
+    ["User did not authorize the request","cancelled"],
+  ] as const) {
+    const refused=await start();
+    const answer=await get("/api/auth/onesa/callback?"+new URLSearchParams({error:"access_denied",error_description:description,state:refused.state!}),refused.cookies);
+    retry(answer,reason);
+    assert.ok(!decodeURIComponent(answer.headers.get("location")!).replaceAll("+"," ").includes(description));
+  }
+  const repeated=await start();
+  retry(await get("/api/auth/onesa/callback?"+new URLSearchParams([["error","access_denied"],["state",repeated.state!],
+    ["error_description","Onesa email verification is required."],["error_description","Onesa email verification is required."]]),repeated.cookies),"cancelled");
   assert.equal(exchanges,exchangesBeforeCancellation);
   const signIn=async()=>{const cb=await callback();assert.equal(cb.headers.get("location"),origin+"/"+destination);return cb.headers.getSetCookie().find(v=>v.startsWith("imsop_access="))!.split(";")[0];};
   const session=await signIn();assert.equal((await (await get("/api/auth/me",session)).json()).user.id,String(user.id));

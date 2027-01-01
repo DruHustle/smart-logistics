@@ -152,13 +152,56 @@ test("a denied Portal transaction is surfaced only after matching its state and 
   }).toString();
   assert.throws(
     () => nativeCode(callback.href, pending, origin, 999),
-    /onesa_denied/
+    /onesa_cancelled/
   );
   callback.searchParams.set("state", "unrelated");
   assert.throws(
     () => nativeCode(callback.href, pending, origin, 999),
     /unauthorized/
   );
+});
+
+test("an unconfirmed email and missing access are told apart from a cancel", async () => {
+  const origin = "https://logistics.example.test";
+  const pending: PendingOnesa = {
+    issuer: "https://auth.onesa.eu/",
+    origin,
+    expires: Date.now() + 300_000,
+    verifier: "device-only",
+    state: "current-attempt",
+    destination: "17",
+  };
+  const denial = (description: string, state = pending.state) =>
+    "eu.onesa.logistics://signin/callback?" +
+    new URLSearchParams({
+      error: "access_denied",
+      error_description: description,
+      state,
+    });
+  for (const [description, code] of [
+    ["Onesa email verification is required.", "onesa_verify"],
+    ["Onesa access is unavailable for this application.", "onesa_denied"],
+    ["onesa email verification is required.", "onesa_cancelled"],
+    ["User did not authorize the request", "onesa_cancelled"],
+  ] as const) {
+    const url = denial(description);
+    assert.throws(() => nativeCode(url, pending, origin), { message: code });
+    // The browser sheet hands the answer over, and the attempt is then used up.
+    assert.equal(ownsNativeCallback(url, pending), true);
+    assert.equal(ownsNativeCallback(denial(description, "old"), pending), false);
+    let value: string | null = JSON.stringify(pending);
+    const transactions = new PendingOnesaTransactions({
+      read: async () => value,
+      write: async next => {
+        value = next;
+      },
+      remove: async () => {
+        value = null;
+      },
+    });
+    await assert.rejects(transactions.claim(url, origin), { message: code });
+    assert.equal(value, null);
+  }
 });
 
 test("only one delivery claims a native transaction, and old cleanup preserves a new attempt", async () => {
@@ -210,6 +253,6 @@ test("only one delivery claims a native transaction, and old cleanup preserves a
     transactions.claim(denial + "&iss=https://unrelated.example", origin),
     /unauthorized/
   );
-  await assert.rejects(transactions.claim(denial, origin), /onesa_denied/);
+  await assert.rejects(transactions.claim(denial, origin), /onesa_cancelled/);
   assert.equal(await transactions.claim(callback, origin), null);
 });
