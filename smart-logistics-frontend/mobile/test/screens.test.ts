@@ -54,14 +54,10 @@ test("the first screen keeps every way in and says when live data appears", () =
     "Sign in",
     "Sign up",
     "Request administrator access",
-    "See inside",
     "Privacy",
     "Live data appears once an administrator adds you to a workspace.",
   ])
     assert.ok(app.includes(text), text);
-  // The tour is always marked as sample data.
-  const tour = readFileSync("src/SampleTour.tsx", "utf8");
-  assert.match(tour, /<Status>Sample record<\/Status>/);
 });
 
 test("an unconfirmed email is not called a cancelled sign-in", () => {

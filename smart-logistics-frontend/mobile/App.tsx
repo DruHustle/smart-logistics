@@ -38,15 +38,10 @@ import {
 import { BrandLockup } from "./src/BrandLockup";
 import { sentence } from "./src/format";
 import { openDemo } from "./src/demo";
-import Opening, {
-  OpeningAside,
-  OpeningButton,
-  OpeningLink,
-} from "./src/Opening";
+import Opening, { OpeningButton, OpeningLink } from "./src/Opening";
 import { lockupTint, openingTheme } from "./src/palette";
 import { Receiving } from "./src/Receiving";
 import { OperatorRecords } from "./src/OperatorRecords";
-import { SampleTour } from "./src/SampleTour";
 import {
   Action,
   Areas,
@@ -81,7 +76,6 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [area, setArea] = useState<Area>("queue");
-  const [tour, setTour] = useState(false);
   const c = usePalette();
   const darkAppearance = useColorScheme() === "dark";
   const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -157,7 +151,6 @@ export default function App() {
         if (result) {
           setDestination(result.destination);
           setToken(result.session);
-          setTour(false);
           setInfo("");
         }
       } else {
@@ -219,7 +212,7 @@ export default function App() {
   // A new place, or a message about the last step, starts at the top.
   useEffect(() => {
     page.current?.scrollTo({ y: 0, animated: false });
-  }, [token, destination, area, tour]);
+  }, [token, destination, area]);
   useEffect(() => {
     if (info) page.current?.scrollTo({ y: 0, animated: false });
   }, [info]);
@@ -233,7 +226,6 @@ export default function App() {
     setArea(next);
     clearInfo();
   }
-  useBack(!token && tour, () => setTour(false));
   useBack(!!token && !destination && area !== "queue", () => openArea("queue"));
   useBack(!!token && !!destination, backToQueue);
   async function login() {
@@ -281,7 +273,7 @@ export default function App() {
       setInfo("Signed out on this device. The server session will expire.");
     }
   }
-  if (!token && !tour)
+  if (!token)
     return (
       <SafeAreaProvider>
         <Opening
@@ -299,13 +291,6 @@ export default function App() {
           note="Live data appears once an administrator adds you to a workspace."
           links={
             <>
-              <OpeningLink
-                role="button"
-                theme={openingTheme}
-                onPress={() => setTour(true)}
-              >
-                See inside
-              </OpeningLink>
               <OpeningLink
                 role="button"
                 theme={openingTheme}
@@ -352,14 +337,16 @@ export default function App() {
           >
             Sign up
           </OpeningButton>
-          <OpeningAside
+          <OpeningButton
+            kind="quiet"
+            role="link"
             theme={openingTheme}
-            title="Look around first"
-            hint="Demo with sample data. No account needed."
             onPress={() =>
               void openDemo(url => Linking.openURL(url), Alert.alert)
             }
-          />
+          >
+            Look around first
+          </OpeningButton>
         </Opening>
       </SafeAreaProvider>
     );
@@ -386,38 +373,14 @@ export default function App() {
                 text={c.text}
                 mark={darkAppearance ? lockupTint : c.accent}
               />
-              {token ? (
-                <Action
-                  kind="quiet"
-                  title="Sign out"
-                  disabled={busy}
-                  onPress={() => void logout()}
-                />
-              ) : (
-                <Action
-                  kind="quiet"
-                  title="Close"
-                  onPress={() => setTour(false)}
-                />
-              )}
+              <Action
+                kind="quiet"
+                title="Sign out"
+                disabled={busy}
+                onPress={() => void logout()}
+              />
             </View>
-            {!token ? (
-              <>
-                <Heading level={1}>Made for freight teams</Heading>
-                <Body muted>
-                  Three examples with sample data. Sign in to work with your own
-                  records.
-                </Body>
-                {!!info && <Notice>{info}</Notice>}
-                <SampleTour />
-                <Action
-                  kind="primary"
-                  title="Sign in"
-                  disabled={busy}
-                  onPress={() => void login()}
-                />
-              </>
-            ) : destination ? (
+            {destination ? (
               <>
                 <Action
                   title={"Back to " + queue.toLowerCase()}

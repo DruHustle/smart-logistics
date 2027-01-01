@@ -21,13 +21,13 @@ test("the demo opens in the browser, and the address is shown if it cannot", asy
 test("people who are not signed in can look around first, after the other ways in", () => {
   const app = readFileSync("App.tsx", "utf8");
   const first = app.slice(app.indexOf("<Opening\n"), app.indexOf("</Opening>"));
+  // Only the button, announced as a link because it opens a web page.
   assert.match(
     first,
-    /title="Look around first"\s+hint="Demo with sample data\. No account needed\."/
+    /kind="quiet"\s+role="link"\s+theme=\{openingTheme\}\s+onPress=\{\(\) =>\s+void openDemo\(url => Linking\.openURL\(url\), Alert\.alert\)\s+\}\s+>\s+Look around first\s+<\/OpeningButton>/
   );
-  assert.match(
-    first,
-    /openDemo\(url => Linking\.openURL\(url\), Alert\.alert\)/
-  );
+  assert.doesNotMatch(first, /No account needed/i);
   assert.ok(first.indexOf("Sign up") < first.indexOf("Look around first"));
+  // The demo is the one place with sample records; the app has none of its own.
+  assert.doesNotMatch(app, /See inside|sample/i);
 });
