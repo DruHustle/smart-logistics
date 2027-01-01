@@ -77,7 +77,8 @@ and authentication routes fall back to `#/`. The short-lived return cookie is
 Secure, HttpOnly and host-only, and grants no record access.
 
 A callback without a session returns to `#/login` with a fixed `onesa` reason:
-`verify` (email address not confirmed yet), `denied` (no Logistics access),
+`verify` (email address not confirmed yet), `denied` (no Logistics access, an
+unconfirmed address more than five minutes after the password, or no decision),
 `cancelled`, `link`, `restart` or `unavailable`. Identity's two exact refusal
 sentences select `verify` and `denied`; the API never logs provider text or
 places it in the address. The website must know a reason before the API sends

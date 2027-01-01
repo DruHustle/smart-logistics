@@ -176,7 +176,7 @@ export default function Login() {
               : onesaResult === "verify"
                 ? "Confirm your email address first. Open the link in our email, then sign in again."
                 : onesaResult === "denied"
-                  ? "Your Onesa account has no access to Onesa Logistics. Ask your administrator or contact Onesa. Administrators must complete MFA."
+                  ? "Onesa did not open Logistics for this account. If you have just signed up, confirm your email address first. Otherwise, try again in a few minutes or ask your administrator. Administrators must complete MFA."
                   : onesaResult === "unavailable"
                     ? "Sign-in is temporarily unavailable. Please try again."
                     : "This sign-in has expired. Please start again."}

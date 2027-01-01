@@ -9,7 +9,7 @@ export type PendingOnesa = {
 };
 
 // Onesa Identity refuses with one of these exact sentences. Any other
-// access_denied is the person's own cancel. Only the fixed codes leave here.
+// access_denied counts as a cancel. Only the fixed codes leave here.
 const refusals = new Map<string | null, string>([
   ["Onesa email verification is required.", "onesa_verify"],
   ["Onesa access is unavailable for this application.", "onesa_denied"],

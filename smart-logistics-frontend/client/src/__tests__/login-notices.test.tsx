@@ -25,7 +25,7 @@ describe("sign-in result notices", () => {
     ],
     [
       "denied",
-      "Your Onesa account has no access to Onesa Logistics. Ask your administrator or contact Onesa. Administrators must complete MFA.",
+      "Onesa did not open Logistics for this account. If you have just signed up, confirm your email address first. Otherwise, try again in a few minutes or ask your administrator. Administrators must complete MFA.",
     ],
     ["cancelled", "Sign-in was cancelled. You can try again."],
     ["restart", "This sign-in has expired. Please start again."],

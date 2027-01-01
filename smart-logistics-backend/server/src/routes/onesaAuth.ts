@@ -90,7 +90,7 @@ const cookieOptions = {
   path: "/",
 };
 // Onesa Identity refuses with one of these exact sentences. Any other
-// access_denied is the person's own cancel. The provider's text stays here.
+// access_denied counts as a cancel. The provider's text stays here.
 const refusals = new Map<unknown, string>([
   ["Onesa email verification is required.", "verify"],
   ["Onesa access is unavailable for this application.", "denied"],

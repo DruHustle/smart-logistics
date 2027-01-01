@@ -69,7 +69,7 @@ test("an unconfirmed email is not called a cancelled sign-in", () => {
   for (const [code, text] of [
     ["onesa_cancelled", "Sign-in was cancelled."],
     ["onesa_verify", "Confirm your email address first."],
-    ["onesa_denied", "Your Onesa account has no access to Onesa Logistics."],
+    ["onesa_denied", "Onesa did not open Logistics for this account. If you have just signed up, confirm your email address first."],
   ] as const)
     assert.match(
       app,

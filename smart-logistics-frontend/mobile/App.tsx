@@ -92,7 +92,7 @@ export default function App() {
       );
     if (e.message === "onesa_denied")
       return setInfo(
-        "Your Onesa account has no access to Onesa Logistics. Ask your administrator or contact Onesa."
+        "Onesa did not open Logistics for this account. If you have just signed up, confirm your email address first. Otherwise, try again in a few minutes or ask your administrator."
       );
     if (e.message === "unauthorized")
       return setInfo("This sign-in attempt expired. Please try again.");
