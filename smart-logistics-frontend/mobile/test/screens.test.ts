@@ -64,6 +64,19 @@ test("the first screen keeps every way in and says when live data appears", () =
   assert.match(tour, /<Status>Sample record<\/Status>/);
 });
 
+test("an unconfirmed email is not called a cancelled sign-in", () => {
+  const app = readFileSync("App.tsx", "utf8");
+  for (const [code, text] of [
+    ["onesa_cancelled", "Sign-in was cancelled."],
+    ["onesa_verify", "Confirm your email address first."],
+    ["onesa_denied", "Your Onesa account has no access to Onesa Logistics."],
+  ] as const)
+    assert.match(
+      app,
+      new RegExp(`"${code}"\\)\\s+return setInfo\\(\\s*"${text}`)
+    );
+});
+
 test("screens use the app's own controls, not the platform default button", () => {
   const files = [
     "App.tsx",

@@ -8,6 +8,21 @@ export type PendingOnesa = {
   expires: number;
 };
 
+// Onesa Identity refuses with one of these exact sentences. Any other
+// access_denied is the person's own cancel. Only the fixed codes leave here.
+const refusals = new Map<string | null, string>([
+  ["Onesa email verification is required.", "onesa_verify"],
+  ["Onesa access is unavailable for this application.", "onesa_denied"],
+]);
+
+/** A matched sign-in that ended without a code: cancelled or refused. */
+function endedWithoutCode(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    ["onesa_cancelled", "onesa_verify", "onesa_denied"].includes(error.message)
+  );
+}
+
 export function nativeCode(
   incoming: string,
   pending: PendingOnesa,
@@ -34,7 +49,9 @@ export function nativeCode(
   }
   if (p.has("error"))
     throw new Error(
-      p.get("error") === "access_denied" ? "onesa_denied" : "unauthorized"
+      p.get("error") === "access_denied"
+        ? (refusals.get(p.get("error_description")) ?? "onesa_cancelled")
+        : "unauthorized"
     );
   const code = p.get("code");
   if (!code || code.length > 4096 || p.getAll("code").length !== 1)
@@ -47,7 +64,7 @@ export function ownsNativeCallback(incoming: string, pending: PendingOnesa): boo
     nativeCode(incoming, pending, pending.origin);
     return true;
   } catch (error) {
-    return error instanceof Error && error.message === "onesa_denied";
+    return endedWithoutCode(error);
   }
 }
 
@@ -138,8 +155,7 @@ export class PendingOnesaTransactions {
         code = nativeCode(incoming, pending, origin);
       } catch (error) {
         // Only a denial already matched to this attempt ends it on a cold start.
-        if (error instanceof Error && error.message === "onesa_denied")
-          await this.store.remove();
+        if (endedWithoutCode(error)) await this.store.remove();
         throw error;
       }
       await this.store.remove();

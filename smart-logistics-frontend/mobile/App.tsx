@@ -84,8 +84,16 @@ export default function App() {
   const registrationBrowser = useRef<{ returned: boolean } | null>(null);
   const safeError = (e: unknown) => {
     if (!(e instanceof Error)) return setInfo("Please try again.");
-    if (e.message === "onesa_denied")
+    if (e.message === "onesa_cancelled")
       return setInfo("Sign-in was cancelled. You can try again.");
+    if (e.message === "onesa_verify")
+      return setInfo(
+        "Confirm your email address first. Open the link in our email, then sign in again."
+      );
+    if (e.message === "onesa_denied")
+      return setInfo(
+        "Your Onesa account has no access to Onesa Logistics. Ask your administrator or contact Onesa."
+      );
     if (e.message === "unauthorized")
       return setInfo("This sign-in attempt expired. Please try again.");
     setInfo(e.message);
