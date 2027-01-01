@@ -408,8 +408,8 @@ export function WorkspacePending({
         </div>
         {full && (
           <p className="pending-help">
-            Not sure who your administrator is?{" "}
-            <a href={onesaLinks.help}>Contact Onesa</a> and we will connect you.
+            No administrator, or not sure who it is?{" "}
+            <a href={onesaLinks.help}>Contact Onesa</a> and we will help you.
           </p>
         )}
       </div>

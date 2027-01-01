@@ -89,6 +89,12 @@ const cookieOptions = {
   sameSite: "lax" as const,
   path: "/",
 };
+// Onesa Identity refuses with one of these exact sentences. Any other
+// access_denied is the person's own cancel. The provider's text stays here.
+const refusals = new Map<unknown, string>([
+  ["Onesa email verification is required.", "verify"],
+  ["Onesa access is unavailable for this application.", "denied"],
+]);
 const localProof = z
   .object({
     email: z
@@ -190,7 +196,8 @@ router.get("/callback", async (req, res) => {
     try { returnTo = safeReturnPath(decodeURIComponent(encodedReturn ?? "")); } catch {}
     res.clearCookie(returnCookie, cookieOptions);
     if (!query.data.code) {
-      return retry(query.data.error === "access_denied" ? "cancelled" : "unavailable", returnTo);
+      return retry(query.data.error === "access_denied"
+        ? refusals.get(req.query.error_description) ?? "cancelled" : "unavailable", returnTo);
     }
     const {token, identity} = await exchangeCode(config, query.data.code, txn.verifier);
     const email = identity.email.toLowerCase();

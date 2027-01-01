@@ -173,11 +173,13 @@ export default function Login() {
             ? "This email already has a Logistics account. Enter its email and password below, then choose Link account with Onesa to confirm both accounts."
             : onesaResult === "cancelled"
               ? "Sign-in was cancelled. You can try again."
-              : onesaResult === "denied"
-                ? "Your Onesa account needs approved Logistics access. Administrators must complete MFA."
-                : onesaResult === "unavailable"
-                  ? "Sign-in is temporarily unavailable. Please try again."
-                  : "This sign-in has expired. Please start again."}
+              : onesaResult === "verify"
+                ? "Confirm your email address first. Open the link in our email, then sign in again."
+                : onesaResult === "denied"
+                  ? "Your Onesa account has no access to Onesa Logistics. Ask your administrator or contact Onesa. Administrators must complete MFA."
+                  : onesaResult === "unavailable"
+                    ? "Sign-in is temporarily unavailable. Please try again."
+                    : "This sign-in has expired. Please start again."}
         </p>
       )}
     </>
