@@ -31,3 +31,9 @@ test("people who are not signed in can look around first, after the other ways i
   // The demo is the one place with sample records; the app has none of its own.
   assert.doesNotMatch(app, /See inside|sample/i);
 });
+
+test("the headline starts below the truck, and the demo button is a full touch target", () => {
+  const opening = readFileSync("src/Opening.tsx", "utf8");
+  assert.match(opening, /marginTop: wide \? 24 : artHeight \* 0\.45 /);
+  assert.match(opening, /quiet: \{ minHeight: 44,/);
+});
