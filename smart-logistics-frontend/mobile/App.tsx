@@ -37,7 +37,12 @@ import {
 
 import { BrandLockup } from "./src/BrandLockup";
 import { sentence } from "./src/format";
-import Opening, { OpeningButton, OpeningLink } from "./src/Opening";
+import { openDemo } from "./src/demo";
+import Opening, {
+  OpeningAside,
+  OpeningButton,
+  OpeningLink,
+} from "./src/Opening";
 import { lockupTint, openingTheme } from "./src/palette";
 import { Receiving } from "./src/Receiving";
 import { OperatorRecords } from "./src/OperatorRecords";
@@ -347,6 +352,14 @@ export default function App() {
           >
             Sign up
           </OpeningButton>
+          <OpeningAside
+            theme={openingTheme}
+            title="Look around first"
+            hint="Demo with sample data. No account needed."
+            onPress={() =>
+              void openDemo(url => Linking.openURL(url), Alert.alert)
+            }
+          />
         </Opening>
       </SafeAreaProvider>
     );
